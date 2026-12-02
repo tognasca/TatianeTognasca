@@ -126,3 +126,13 @@
   .academy-stage img {aspect-ratio:16/7;object-position:center 56%}
   .academy-catalog-heading {display:block}
 }
+
+.instagram-section { background: #efe1d6; }
+.instagram-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .75rem 2rem; }
+.instagram-heading h2, .instagram-heading .text-link { margin: 0; }
+.instagram-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: clamp(.75rem,2vw,1.5rem); margin-top: 2rem; }
+.instagram-grid:empty { display: none; }
+.instagram-post { display: block; max-width: 360px; color: var(--ink); text-decoration: none; }
+.instagram-post img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #dcc6b6; }
+.instagram-post > span { display: flex; justify-content: space-between; gap: .5rem; padding: .65rem 0; border-bottom: 1px solid var(--line); }
+.instagram-post:hover > span { text-decoration: underline; }

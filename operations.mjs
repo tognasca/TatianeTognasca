@@ -123,6 +123,8 @@ export function operations(db, courses, respond, json) {
     if (kind === 'social') {
       d.url = https(body.url);
       if (!d.url || !/(^|\.)instagram\.com$/.test(new URL(d.url).hostname)) return null;
+      d.media = media('media');
+      if (body.media && (!d.media || !get("SELECT 1 FROM media WHERE id=? AND mime LIKE 'image/%'",d.media))) return null;
     }
     if (kind === 'passport' || kind === 'certificate') {
       d.learner = text(body.learner,36);
@@ -143,7 +145,8 @@ export function operations(db, courses, respond, json) {
   function scopedMedia(id, learner) {
     const row = get('SELECT mime FROM media WHERE id=?',id);
     if (!row) return null;
-    const publicMedia = entries('hero').some(r => r.media === id) || entries('story').some(r => r.before === id || r.after === id || r.video === id);
+    const publicMedia = entries('hero').some(r => r.media === id) || entries('story').some(r => r.before === id || r.after === id || r.video === id) ||
+      entries('social').some(r => r.media === id);
     const privateMedia = learner && (entries('lesson').some(r => r.media === id && isEnrolled(learner.id,r.course)) ||
       entries('certificate').some(r => r.media === id && r.learner === learner.id));
     return publicMedia || privateMedia ? row : null;

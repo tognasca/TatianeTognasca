@@ -139,6 +139,18 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
     assert.equal((await admin('editorial',{...story,id:storyId,published:false})).status,200);
     assert.equal((await req('/api/media/'+photo.id)).status,404);
 
+    assert.match(homepage, /id="instagram-posts"/);
+    const social = {kind:'social',title:'Post de teste',url:'https://www.instagram.com/p/example/',media:photo.id};
+    assert.equal((await admin('editorial',{...social,media:pdf.id,published:true})).status,422);
+    const {id:socialId} = await (await admin('editorial',social)).json();
+    assert.equal((await req('/api/media/'+photo.id)).status,404);
+    assert.equal((await admin('editorial',{...social,id:socialId,published:true})).status,200);
+    const instagram = await req('/api/editorial').then(r => r.json());
+    assert.equal(instagram.social.find(post => post.id === socialId).media,photo.id);
+    assert.equal((await req('/api/media/'+photo.id)).status,200);
+    assert.equal((await admin('editorial',{...social,id:socialId,published:false})).status,200);
+    assert.equal((await req('/api/media/'+photo.id)).status,404);
+
     const student = await (await admin('learners',{name:'Aluna de Teste'})).json();
     const other = await (await admin('learners',{name:'Outra Aluna'})).json();
     const studentAuth = {Authorization:'Bearer '+student.secret};

@@ -3,7 +3,7 @@ import { element as e, action, field, input, select, api, status, form, link, da
 const types = {
   hero:['Retrato e apresentação',['media']],story:['Transformação',['before','after','video','technique','length','texture','authorized']],
   cohort:['Turma',['course','starts']],lesson:['Aula',['course','module','media']],offer:['Oferta de matrícula',['course','cents']],
-  passport:['Passaporte capilar',['learner']],certificate:['Certificado',['learner','media']],social:['Post do Instagram',['url']],faq:['Pergunta frequente',[]],
+  passport:['Passaporte capilar',['learner']],certificate:['Certificado',['learner','media']],social:['Post do Instagram',['url','media']],faq:['Pergunta frequente',[]],
   settings:['Links públicos',['simulator','instagram','whatsapp']]
 };
 const labels = {starts:'Início da turma (horário de Brasília)',video:'Vídeo autorizado',url:'Link da publicação no Instagram',length:'Comprimento',texture:'Textura',title:'Título',description:'Descrição',media:'Arquivo',before:'Foto anterior',after:'Foto posterior',technique:'Técnica',
@@ -51,7 +51,7 @@ export async function mountOperations(host, token) {
         control.value = record[key] || '';
       } else control = input(key,{value:record[key] ?? '',required:key === 'title' || key === 'cents',
         type:key === 'cents' ? 'number' : 'text',min:key === 'cents' ? 100 : null});
-      return field(labels[key],control);
+      return field(record.kind === 'social' && key === 'media' ? 'Foto ou capa do post (enviada na Biblioteca de mídia)' : labels[key],control);
     });
     return form([e('h3',{},name),...controls],'Salvar',async values => {
       await post('editorial',{...values,id:record.id,kind:record.kind,published:values.published === 'on',
@@ -122,7 +122,7 @@ export async function mountOperations(host, token) {
   const integrations = panel('Integrações',
     e('p',{},'Mercado Pago · '+(connections.mercadoPago ? (connections.sandbox ? 'Sandbox configurado' : 'Produção configurada') : 'Aguardando SITE_ORIGIN, MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET')),
     connections.webhook ? field('URL do webhook de pagamentos',input('webhook',{value:connections.webhook,readonly:true})) : null,
-    e('p',{},'Instagram · '+(connections.instagram ? 'Token configurado' : 'Aguardando INSTAGRAM_ACCESS_TOKEN')),
+    e('p',{},'Instagram · '+(connections.instagram ? 'Token configurado' : 'Seleção manual em Conteúdo editorial')),
     e('p',{},'MegaHairPro · '+(connections.megaHairPro ? 'Endpoint configurado' : 'Aguardando MEGAHAIRPRO_CATALOG_URL')),
     e('p',{},'Simulador · ',connections.simulator ? link('Abrir e conferir',connections.simulator) : 'Aguardando URL'),
     e('p',{},'WhatsApp · ',connections.whatsapp ? link('Abrir canal de atendimento','https://wa.me/'+connections.whatsapp) : 'Aguardando número'),

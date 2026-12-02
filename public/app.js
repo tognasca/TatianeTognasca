@@ -1,5 +1,5 @@
 import { experience } from './experience.js';
-import { api } from './ui.js';
+import { api, element as e } from './ui.js';
 const path = location.pathname;
 const main = document.querySelector('main');
 const money = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
@@ -159,7 +159,12 @@ else if (path.startsWith('/academy')) {
 }
 
 if (path === '/') {
-  api('/api/editorial').then(({hero:entry}) => {
+  api('/api/editorial').then(({hero:entry,social}) => {
+    const posts = social.filter(post => post.media).slice(-6).reverse();
+    document.querySelector('#instagram-posts').replaceChildren(...posts.map(post =>
+      e('a',{class:'instagram-post',href:post.url},
+        e('img',{src:'/api/media/'+post.media,alt:'',loading:'lazy',decoding:'async',width:360,height:450}),
+        e('span',{},post.title,e('span',{'aria-hidden':'true'},'↗')))));
     if (!entry?.media) return;
     const portrait = new Image();
     portrait.className = 'hero-portrait';
