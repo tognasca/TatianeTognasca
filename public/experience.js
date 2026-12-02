@@ -53,17 +53,27 @@ async function gallery() {
 }
 
 async function profile() {
-  const body = page('MEGA HAIR & FORMAÇÃO PROFISSIONAL','Tatiane Tognasca','Atendimento personalizado e formação profissional pelo Powerful Hair Method.');
-  const {hero,links,social} = await api('/api/editorial');
-  body.classList.add('profile-page');
-  const biography = e('div',{class:'profile-bio'},paragraphs(hero?.description),
-    e('div',{class:'profile-links'},link('Conhecer a Academy →','/academy'),
-      link('Instagram ↗',links.instagram || 'https://www.instagram.com/tati_especialista_em_mega_hair/')));
-  body.append(e('div',{class:hero?.media ? 'profile-layout profile-with-photo' : 'profile-layout'},
-    hero?.media ? e('img',{src:image(hero.media),alt:'Retrato de Tatiane Tognasca',class:'portrait',decoding:'async'}) : null,
-    biography));
-  if (social.length) body.append(e('section',{class:'profile-social'},e('h2',{},'No Instagram'),
-    social.map(post => e('article',{},e('h3',{},post.title),paragraphs(post.description),link('Ver publicação ↗',post.url)))));
+  const main = document.querySelector('main');
+  const {hero,links,social} = await api('/api/editorial').catch(() => ({links:{},social:[]}));
+  const instagram = links.instagram || 'https://www.instagram.com/tati_especialista_em_mega_hair/';
+  const cover = e('section',{class:hero?.media ? 'profile-cover profile-with-photo' : 'profile-cover'},
+    e('div',{class:'profile-cover-copy'},
+      e('p',{class:'eyebrow'},'ESPECIALISTA EM MEGA HAIR'),
+      e('h1',{},'Tatiane ',e('em',{},'Tognasca')),
+      e('p',{class:'profile-intro'},'Atendimento personalizado e formação profissional pelo Powerful Hair Method.'),
+      e('a',{class:'button',href:'/agenda'},'Agendar avaliação ↗')),
+    hero?.media ? e('div',{class:'profile-photo'},
+      e('img',{src:image(hero.media),alt:'Retrato de Tatiane Tognasca',fetchpriority:'high',decoding:'async'})) : null);
+  const bio = paragraphs(hero?.description);
+  const biography = bio.length ? e('section',{class:'section profile-biography'},
+    e('h2',{},'Sobre Tatiane'),e('div',{class:'profile-bio'},bio,
+      e('div',{class:'profile-links'},link('Conhecer a Academy ↗','/academy'),link('Instagram ↗',instagram)))) : null;
+  const posts = social.length ? e('section',{class:'section profile-social'},e('h2',{},'No Instagram'),
+    e('div',{class:'profile-social-grid'},social.map(post => e('article',{},
+      post.media ? e('a',{href:post.url,'aria-label':'Abrir publicação: '+post.title},
+        e('img',{src:image(post.media),alt:'',loading:'lazy',decoding:'async'})) : null,
+      e('div',{class:'profile-post-copy'},e('h3',{},post.title),paragraphs(post.description),link('Ver publicação ↗',post.url)))))) : null;
+  main.replaceChildren(cover,...[biography,posts].filter(Boolean));
 }
 
 async function concierge() {
