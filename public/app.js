@@ -208,7 +208,8 @@ function resultsFilm(stories) {
   }
 
   show(0);
-  section.hidden = false;
+  section.querySelector('.results-film-frame').hidden = false;
+  section.querySelector('#results-film-empty').hidden = true;
   if (photos.length === 1) return;
   controls.hidden = false;
   for (const [id,step] of [['results-film-prev',-1],['results-film-next',1]]) {

@@ -139,6 +139,8 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
     assert.equal((await admin('editorial',{...story,id:storyId,published:false})).status,200);
     assert.equal((await req('/api/media/'+photo.id)).status,404);
 
+    assert.match(homepage, /<section class="section results-film" aria-labelledby="results-film-title">/);
+    assert.match(homepage, /<figure class="results-film-frame" hidden>/);
     assert.match(homepage, /id="instagram-posts"/);
     const social = {kind:'social',title:'Post de teste',url:'https://www.instagram.com/p/example/',media:photo.id};
     assert.equal((await admin('editorial',{...social,media:pdf.id,published:true})).status,422);
