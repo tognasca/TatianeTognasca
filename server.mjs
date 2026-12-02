@@ -46,8 +46,9 @@ const statuses = new Set(['nova', 'em_contato', 'encerrada']);
 const windows = new Map();
 
 function response(res, status, payload) {
-  res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
-  res.end(JSON.stringify(payload));
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'no-store'});
+  res.end(body);
 }
 
 async function json(req, limit = 8192) {
@@ -233,7 +234,8 @@ const server = createServer(async (req, res) => {
         content = content.replace(/(<main id="main">)[\s\S]*?(<\/main>)/,
           '$1<noscript><section class="page"><p>Ative o JavaScript para acessar esta página.</p></section></noscript>$2');
       }
-      res.writeHead(200, {'Content-Type':type + (type.startsWith('text/') ? '; charset=utf-8' : '')});
+      res.writeHead(200, {'Content-Type':type + (type.startsWith('text/') ? '; charset=utf-8' : ''),
+        'Content-Length':Buffer.byteLength(content)});
       return res.end(content);
     }
     response(res,404,{error:'Página não encontrada.'});

@@ -62,7 +62,11 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
     for (const path of ['/','/academy','/academy/avancado-vip','/academy/iniciante','/academy/intermediario','/academy/fita-adesiva-vip','/studio','/privacidade','/hero.webp','/admin']) {
       assert.equal((await fetch(base + path)).status, 200, path);
     }
-    const homepage = await fetch(base).then(r => r.text());
+    const home = await fetch(base);
+    const homepage = await home.text();
+    assert.equal(home.headers.get('content-type'),'text/html; charset=utf-8');
+    assert.equal(Number(home.headers.get('content-length')),Buffer.byteLength(homepage));
+    assert.equal(home.headers.get('transfer-encoding'),null);
     assert.match(homepage, /<source media="\(max-width: 660px\)" srcset="\/hero-mobile\.webp"/);
     assert.match(homepage, /<source media="\(max-width: 1100px\)" srcset="\/hero-tablet\.webp"/);
     assert.match(homepage, /<img src="\/hero-desktop\.webp"/);
@@ -92,7 +96,11 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
       const bytes = Buffer.from(await media.arrayBuffer());
       assert.equal(bytes.toString('ascii',8,12),'WEBP');
     }
-    assert.deepEqual(await fetch(base + '/healthz').then(r => r.json()), {status:'ok'});
+    const health = await fetch(base + '/healthz');
+    assert.equal(health.headers.get('content-type'),'application/json; charset=utf-8');
+    assert.equal(Number(health.headers.get('content-length')),Buffer.byteLength(JSON.stringify({status:'ok'})));
+    assert.equal(health.headers.get('transfer-encoding'),null);
+    assert.deepEqual(await health.json(), {status:'ok'});
     assert.equal((await fetch(base + '/academy/curso-inexistente')).status,404);
     assert.equal((await fetch(base + '/api/admin/requests')).status,401);
     assert.deepEqual(await (await fetch(base + '/api/config')).json(),{simulator:'https://simulador.example.com/'});
