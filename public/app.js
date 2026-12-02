@@ -158,8 +158,77 @@ else if (path.startsWith('/academy')) {
   });
 }
 
+function resultsFilm(stories) {
+  const photos = stories.filter(story => story.after).slice(-12).reverse();
+  if (!photos.length) return;
+
+  const section = document.querySelector('.results-film');
+  const frame = section.querySelector('#results-film-image');
+  const caption = section.querySelector('#results-film-caption');
+  const controls = section.querySelector('.results-film-controls');
+  const play = section.querySelector('#results-film-play');
+  const position = section.querySelector('#results-film-position');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let current = 0;
+  let playing = !motion.matches;
+  let visible = false;
+  let timer;
+
+  function show(index) {
+    current = (index + photos.length) % photos.length;
+    const photo = photos[current];
+    const previous = frame.lastElementChild;
+    const next = e('img',{src:'/api/media/'+photo.after,alt:photo.title,decoding:'async'});
+    frame.replaceChildren(next);
+    if (previous?.complete && previous.naturalWidth) {
+      previous.alt = '';
+      previous.className = 'results-film-outgoing';
+      frame.prepend(previous);
+      next.addEventListener('load',() => {
+        if (motion.matches) previous.remove();
+        else {
+          next.className = 'results-film-incoming';
+          previous.classList.add('is-fading');
+          previous.addEventListener('animationend',() => previous.remove(),{once:true});
+        }
+      },{once:true});
+      next.addEventListener('error',() => previous.remove(),{once:true});
+    }
+    caption.textContent = [photo.title,photo.technique,photo.length].filter(Boolean).join(' · ');
+    position.textContent = (current + 1) + ' / ' + photos.length;
+  }
+
+  function sync() {
+    clearInterval(timer);
+    play.textContent = playing ? 'Pausar' : 'Reproduzir';
+    position.setAttribute('aria-live',playing ? 'off' : 'polite');
+    if (playing && visible && !document.hidden && photos.length > 1) {
+      timer = setInterval(() => show(current + 1),5000);
+    }
+  }
+
+  show(0);
+  section.hidden = false;
+  if (photos.length === 1) return;
+  controls.hidden = false;
+  for (const [id,step] of [['results-film-prev',-1],['results-film-next',1]]) {
+    section.querySelector('#'+id).addEventListener('click',() => {
+      playing = false;
+      sync();
+      show(current + step);
+    });
+  }
+  play.addEventListener('click',() => { playing = !playing; sync(); });
+  motion.addEventListener('change',() => { if (motion.matches) playing = false; sync(); });
+  document.addEventListener('visibilitychange',sync);
+  const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+  observer.observe(frame);
+  sync();
+}
+
 if (path === '/') {
-  api('/api/editorial').then(({hero:entry,social}) => {
+  api('/api/editorial').then(({hero:entry,social,stories}) => {
+    resultsFilm(stories);
     const posts = social.filter(post => post.media).slice(-6).reverse();
     document.querySelector('#instagram-posts').replaceChildren(...posts.map(post =>
       e('a',{class:'instagram-post',href:post.url},
