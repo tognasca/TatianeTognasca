@@ -145,7 +145,7 @@ const server = createServer(async (req, res) => {
       const kind = data?.kind;
       if (typeof data?.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(data.id) || name.length < 2 || name.length > 120 ||
           !/^(55)?\d{10,11}$/.test(phone) || details.length > 600 || data.consent !== true ||
-          (kind !== 'avaliacao' && !courses.some(course => kind === course.id))) {
+          (!['avaliacao','agendamento'].includes(kind) && !courses.some(course => kind === course.id))) {
         return response(res, 422, {error:'Confira seu nome, telefone e autorização de contato.'});
       }
       db.prepare('INSERT INTO requests(id,kind,name,phone,details) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING').run(data.id,kind,name,phone,details);
@@ -159,7 +159,9 @@ const server = createServer(async (req, res) => {
       if (id && req.method === 'PATCH') {
         let data;
         try { data = await json(req); } catch { return response(res, 400, {error:'Dados inválidos.'}); }
-        if (!statuses.has(data?.status)) return response(res, 422, {error:'Status inválido.'});
+        const appointmentConfirmed = data?.status === 'confirmada' &&
+          db.prepare("SELECT 1 FROM requests WHERE id=? AND kind='agendamento'").get(id);
+        if (!statuses.has(data?.status) && !appointmentConfirmed) return response(res, 422, {error:'Status inválido.'});
         const result = db.prepare('UPDATE requests SET status = ? WHERE id = ?').run(data.status,id);
         return response(res, result.changes ? 200 : 404, {updated:!!result.changes});
       }

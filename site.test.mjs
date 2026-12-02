@@ -111,6 +111,12 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
       headers:{...(body ? {'Content-Type':'application/json'} : {}),...auth},
       body:body ? JSON.stringify(body) : undefined});
     const admin = (path, body) => req('/api/admin/'+path,'POST',body,adminHeaders);
+    const appointment = {...payload,id:randomUUID(),kind:'agendamento',details:'Preferência: 1 jan. 2035 às 09:00'};
+    assert.equal((await post(appointment)).status,202);
+    assert.equal((await list()).find(row => row.id === appointment.id).status,'nova');
+    assert.equal((await req('/api/admin/requests/'+appointment.id,'PATCH',{status:'confirmada'},adminHeaders)).status,200);
+    assert.equal((await list()).find(row => row.id === appointment.id).status,'confirmada');
+    assert.equal((await req('/api/admin/requests/'+payload.id,'PATCH',{status:'confirmada'},adminHeaders)).status,422);
     const makeSlot = starts => admin('slots',{starts}).then(r => r.json());
     const a = await makeSlot('2035-01-01T12:00:00Z');
     const b = await makeSlot('2035-01-01T13:00:00Z');

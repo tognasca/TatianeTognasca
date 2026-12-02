@@ -5,7 +5,7 @@ const operations = document.querySelector('#operations');
 const list = document.querySelector('#list');
 const status = document.querySelector('#status');
 const labels = {nova:'Nova',em_contato:'Em contato',encerrada:'Encerrada'};
-const kinds = {avaliacao:'Avaliação',iniciante:'Iniciante',intermediario:'Intermediário','avancado-vip':'Avançado VIP','fita-adesiva-vip':'Fita Adesiva VIP'};
+const kinds = {agendamento:'Pedido de agendamento',avaliacao:'Avaliação',iniciante:'Iniciante',intermediario:'Intermediário','avancado-vip':'Avançado VIP','fita-adesiva-vip':'Fita Adesiva VIP'};
 let token = '';
 
 async function request(path, options = {}) {
@@ -29,6 +29,7 @@ function render(rows) {
     label.textContent = 'Status ';
     const select = document.createElement('select');
     for (const [value, text] of Object.entries(labels)) select.add(new Option(text,value));
+    if (row.kind === 'agendamento') select.add(new Option('Confirmada','confirmada'),2);
     select.value = row.status;
     select.addEventListener('change', async () => {
       select.disabled = true;
@@ -44,7 +45,15 @@ function render(rows) {
       }
     });
     label.append(select);
-    article.append(heading, detail, label);
+    article.append(heading, detail);
+    if (row.kind === 'agendamento') {
+      const whatsapp = document.createElement('a');
+      whatsapp.className = 'text-link';
+      whatsapp.textContent = 'Conversar no WhatsApp ↗';
+      whatsapp.href = 'https://wa.me/' + (row.phone.length <= 11 ? '55' : '') + row.phone;
+      article.append(whatsapp,document.createElement('br'));
+    }
+    article.append(label);
     list.append(article);
   }
 }

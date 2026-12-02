@@ -68,11 +68,26 @@ async function concierge() {
 }
 
 async function agenda() {
-  const body = page('HORÁRIO DE BRASÍLIA','Agenda','Consulte os horários de avaliação disponibilizados pela equipe.');
-  const booking = e('section',{class:'two-col'});
+  const body = page('HORÁRIO DE BRASÍLIA','Agenda','Envie sua preferência de horário. A Tatiane entra em contato para confirmar.');
   const access = e('section',{class:'booking-access'});
-  body.append(booking,access);
   const current = new URLSearchParams(location.hash.slice(1));
+  let requestId = crypto.randomUUID();
+  const appointment = form([
+    field('Seu nome',input('name',{autocomplete:'name',minlength:2,maxlength:120})),
+    field('WhatsApp com DDD',input('phone',{type:'tel',autocomplete:'tel',maxlength:24})),
+    field('Data e hora de preferência',input('preferred',{type:'datetime-local',required:false})),
+    field('Observações',e('textarea',{name:'notes',maxlength:350})),
+    e('label',{class:'check'},input('consent',{type:'checkbox'}),'Autorizo o uso dos meus dados para contato sobre este pedido.')
+  ],'Enviar pedido de agendamento',async (values,feedback) => {
+    const preferred = values.preferred ? date(values.preferred+'-03:00') : '';
+    const details = [preferred && 'Preferência: '+preferred,values.notes.trim()].filter(Boolean).join(' · ');
+    await api('/api/requests',{method:'POST',body:{id:requestId,kind:'agendamento',name:values.name,
+      phone:values.phone,details,consent:values.consent === 'on'}});
+    requestId = crypto.randomUUID();
+    appointment.reset();
+    feedback.textContent = 'Pedido enviado. Aguarde o contato da Tatiane para confirmar o horário.';
+  });
+  body.append(appointment,access);
   async function manage(id, secret) {
     const fresh = await api('/api/bookings/'+id,{token:secret});
     const feedback = status();
@@ -84,36 +99,18 @@ async function agenda() {
       field('Novo horário',select('slot',slots.map(row => [row.id,date(row.starts)])))
     ],'Confirmar novo horário',async data => {
       await api('/api/bookings/'+id,{method:'PATCH',token:secret,body:{action:'reagendar',slot:data.slot}});
-      await Promise.all([manage(id,secret),renderBooking()]);
+      await manage(id,secret);
     }));
     access.append(action('Cancelar reserva',async event => {
       if (!confirm('Confirma o cancelamento do horário?')) return;
       event.currentTarget.disabled = true;
       try {
         await api('/api/bookings/'+id,{method:'PATCH',token:secret,body:{action:'cancelar'}});
-        await Promise.all([manage(id,secret),renderBooking()]);
+        await manage(id,secret);
       } catch (error) { feedback.textContent = error.message; }
       finally { access.querySelector('button')?.removeAttribute('disabled'); }
     }));
   }
-  async function renderBooking() {
-    const slots = await api('/api/slots');
-    booking.replaceChildren(slots.length ? form([
-      e('h2',{},'Escolha seu horário'),
-      field('Data e hora',select('slot',slots.map(row => [row.id,date(row.starts)]))),
-      field('Seu nome',input('name',{autocomplete:'name',maxlength:120})),
-      field('Telefone com DDD',input('phone',{type:'tel',autocomplete:'tel',maxlength:24})),
-      e('label',{class:'check'},input('consent',{type:'checkbox'}),'Autorizo o uso dos dados para administrar esta reserva.')
-    ],'Reservar avaliação',async data => {
-      const result = await api('/api/bookings',{method:'POST',body:{...data,consent:true}});
-      const url = location.origin + '/agenda#' + new URLSearchParams(result);
-      history.replaceState(null,'',url);
-      await Promise.all([manage(result.id,result.secret),renderBooking()]);
-      access.prepend(e('p',{},'Horário reservado. Guarde este link para consultar, reagendar ou cancelar.'),
-        field('Link privado da reserva',input('private-link',{value:url,readonly:true})));
-    }) : e('p',{},'A equipe ainda não liberou horários. ',link('Solicitar avaliação →','/studio#solicitar')));
-  }
-  await renderBooking();
   if (current.has('id') && current.has('secret')) {
     try { await manage(current.get('id'),current.get('secret')); }
     catch (error) { access.replaceChildren(e('p',{role:'status'},error.message)); }
