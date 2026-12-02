@@ -85,7 +85,7 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
       assert.equal((await fetch(base + path,{headers:{Range:`bytes=${size}-`}})).status,416);
     }
     assert.doesNotMatch(await fetch(base + '/academy').then(r => r.text()), /hero-(desktop|tablet|mobile)\.webp.*fetchpriority/);
-    for (const file of ['hero-mobile.webp','hero-tablet.webp','hero-desktop.webp']) {
+    for (const file of ['hero-mobile.webp','hero-tablet.webp','hero-desktop.webp','academy-pratica.webp']) {
       const media = await fetch(base + '/' + file);
       assert.equal(media.status,200);
       assert.equal(media.headers.get('content-type'),'image/webp');
@@ -149,6 +149,7 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
     assert.match(homepage, /<div class="results-film-frame" hidden>/);
     assert.match(homepage, /id="results-film-track"/);
     assert.match(homepage, /id="instagram-posts"/);
+    assert.match(homepage, /href="\/academy#formacoes">Comparar formações/);
     const social = {kind:'social',title:'Post de teste',url:'https://www.instagram.com/p/example/',media:photo.id};
     assert.equal((await admin('editorial',{...social,media:pdf.id,published:true})).status,422);
     const {id:socialId} = await (await admin('editorial',social)).json();

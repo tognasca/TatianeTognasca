@@ -91,20 +91,20 @@ async function academy() {
   const course = courses.find(item => path === '/academy/' + item.id);
   if (!course) {
     document.title = 'Tati Mega Hair Academy';
-    main.innerHTML = `<section class="academy-stage">
+    main.innerHTML = `<section class="academy-stage academy-stage-catalog">
       <div class="academy-stage-copy">
-        <p class="academy-signature"><span>Tati Mega Hair</span><small>by Tatiane <em>Tognasca</em></small></p>
-        <h1>Powerful Hair<br><em>Method.</em></h1>
-        <p>Formação em Mega Hair com Tatiane Tognasca. Da primeira aplicação ao aperfeiçoamento da sua técnica.</p>
+        <p class="eyebrow">TATI MEGA HAIR ACADEMY</p>
+        <h1>Formação em<br><em>Mega Hair.</em></h1>
+        <p>Aprenda com Tatiane Tognasca, da primeira aplicação à imersão individual no Powerful Hair Method.</p>
         <div class="academy-actions"><a class="button" href="#formacoes">Ver formações ↓</a><a href="/aluna">Área da aluna ↗</a></div>
       </div>
-      <img src="/video-cabelos-poster.webp" alt="" width="1280" height="720" fetchpriority="high">
+      <img src="/academy-pratica.webp" alt="" width="1440" height="810" fetchpriority="high">
     </section>
     <section class="section academy-catalog" id="formacoes">
-      <div class="academy-catalog-heading"><h2>Escolha sua formação</h2><p>Compare o formato, o investimento e o programa de cada curso.</p></div>
+      <div class="academy-catalog-heading"><h2>Escolha sua formação</h2></div>
       <div class="academy-grid">${courses.map(item => `<article class="academy-course">
-        <p class="eyebrow">${item.duration}</p><h3>${item.title}</h3><p>${item.description}</p>
-        <div class="academy-course-footer"><strong>${money.format(item.price)}</strong><a href="/academy/${item.id}" aria-label="Ver programa de ${item.title}">Ver programa ↗</a></div>
+        <p class="academy-course-format">${item.duration}</p><h3>${item.title}</h3><p class="academy-course-description">${item.description}</p>
+        <div class="academy-course-footer"><strong>${money.format(item.price)}</strong><a class="button" href="/academy/${item.id}" aria-label="Ver programa de ${item.title}">Ver programa <span aria-hidden="true">↗</span></a></div>
       </article>`).join('')}</div>
     </section>`;
     if (location.hash === '#formacoes') document.querySelector('#formacoes').scrollIntoView();
@@ -115,7 +115,7 @@ async function academy() {
   <p><a href="/academy#formacoes">← Todas as formações</a></p>
   <h1>${course.title}</h1><p>${course.description}</p><p><strong>${course.duration} · ${money.format(course.price)}</strong></p>
   <div class="academy-actions"><a class="button" href="#solicitar">Tenho interesse ↗</a><a href="/aluna">Área da aluna ↗</a></div>
-  </div><img src="/video-cabelos-poster.webp" alt="" width="1280" height="720"></section>
+  </div><img src="/academy-pratica.webp" alt="" width="1440" height="810"></section>
   <section class="page academy-detail"><div class="two-col"><div><h2>Programa</h2><ol class="program">${course.program.map(item => '<li>' + item + '</li>').join('')}</ol><p>${course.included}</p><p class="subtle">Confirme datas, condições de pagamento e disponibilidade com a equipe.</p></div>${form(course.id)}</div></section>`;
   connectForm(course.id);
   if (location.hash === '#solicitar') document.querySelector('#solicitar')?.scrollIntoView();
