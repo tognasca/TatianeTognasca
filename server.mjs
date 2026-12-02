@@ -60,6 +60,7 @@ for (const path of ['/agenda','/aluna','/transformacoes','/concierge','/sobre'])
 for (const file of ['experience.js','manage.js','ui.js']) staticFiles.set('/'+file,[file,'text/javascript']);
 for (const file of ['hero-desktop.webp','hero-tablet.webp','hero-mobile.webp']) staticFiles.set('/'+file,[file,'image/webp']);
 staticFiles.set('/video-cabelos-poster.webp',['video-cabelos-poster.webp','image/webp']);
+staticFiles.set('/Imagens/LogoTait2.png',['Imagens/LogoTait2.png','image/png']);
 const videos = new Set(['/video-hero.mp4','/video-cabelos.mp4']);
 
 async function streamVideo(req, res, path) {
