@@ -1,0 +1,79 @@
+import { mountOperations } from './manage.js';
+const login = document.querySelector('#login');
+const logout = document.querySelector('#logout');
+const operations = document.querySelector('#operations');
+const list = document.querySelector('#list');
+const status = document.querySelector('#status');
+const labels = {nova:'Nova',em_contato:'Em contato',encerrada:'Encerrada'};
+const kinds = {avaliacao:'Avaliação',iniciante:'Iniciante',intermediario:'Intermediário','avancado-vip':'Avançado VIP','fita-adesiva-vip':'Fita Adesiva VIP'};
+let token = '';
+
+async function request(path, options = {}) {
+  const headers = {'Authorization':'Bearer ' + token, 'Content-Type':'application/json'};
+  const response = await fetch('/api/admin/requests' + path, {...options, headers});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Não foi possível concluir.');
+  return data;
+}
+
+function render(rows) {
+  list.replaceChildren();
+  status.textContent = rows.length ? '' : 'Nenhuma solicitação.';
+  for (const row of rows) {
+    const article = document.createElement('article');
+    const heading = document.createElement('h3');
+    heading.textContent = row.name + ' · ' + kinds[row.kind];
+    const detail = document.createElement('p');
+    detail.textContent = [row.phone, row.details].filter(Boolean).join('\n');
+    const label = document.createElement('label');
+    label.textContent = 'Status ';
+    const select = document.createElement('select');
+    for (const [value, text] of Object.entries(labels)) select.add(new Option(text,value));
+    select.value = row.status;
+    select.addEventListener('change', async () => {
+      select.disabled = true;
+      try {
+        await request('/' + row.id, {method:'PATCH',body:JSON.stringify({status:select.value})});
+        row.status = select.value;
+        status.textContent = 'Status atualizado.';
+      } catch (error) {
+        select.value = row.status;
+        status.textContent = error.message;
+      } finally {
+        select.disabled = false;
+      }
+    });
+    label.append(select);
+    article.append(heading, detail, label);
+    list.append(article);
+  }
+}
+
+login.addEventListener('submit', async event => {
+  event.preventDefault();
+  token = login.elements.token.value;
+  const button = login.querySelector('button');
+  button.disabled = true;
+  try {
+    await mountOperations(operations,token);
+    render(await request(''));
+    login.reset();
+    login.hidden = true;
+    logout.hidden = false;
+    logout.focus();
+  } catch (error) {
+    token = '';
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+logout.addEventListener('click', () => {
+  token = '';
+  list.replaceChildren();
+  operations.replaceChildren();
+  status.textContent = '';
+  logout.hidden = true;
+  login.hidden = false;
+  login.elements.token.focus();
+});

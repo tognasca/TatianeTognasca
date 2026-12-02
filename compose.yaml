@@ -1,0 +1,27 @@
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>{if(!r.ok) process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      ADMIN_TOKEN: "${ADMIN_TOKEN:?Defina ADMIN_TOKEN no .env}"
+      SIMULATOR_URL: "${SIMULATOR_URL:-}"
+      SITE_ORIGIN: "${SITE_ORIGIN:-}"
+      NODE_ENV: "${NODE_ENV:-}"
+      MP_ACCESS_TOKEN: "${MP_ACCESS_TOKEN:-}"
+      MP_WEBHOOK_SECRET: "${MP_WEBHOOK_SECRET:-}"
+      MP_SANDBOX: "${MP_SANDBOX:-}"
+      INSTAGRAM_ACCESS_TOKEN: "${INSTAGRAM_ACCESS_TOKEN:-}"
+      MEGAHAIRPRO_CATALOG_URL: "${MEGAHAIRPRO_CATALOG_URL:-}"
+      MEGAHAIRPRO_ACCESS_TOKEN: "${MEGAHAIRPRO_ACCESS_TOKEN:-}"
+    volumes:
+      - storage:/app/data
+volumes:
+  storage:
