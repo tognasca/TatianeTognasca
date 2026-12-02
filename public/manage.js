@@ -75,42 +75,83 @@ export async function mountOperations(host, token) {
   }),...data.media.map(r => e('p',{},r.title+' · '+r.mime)));
 
   const photoTypes = 'image/jpeg,image/png,image/webp';
-  const uploadedPhotos = new Map();
+  const uploadedPhotos = new WeakMap();
+  const photoInputs = ['before','after'].map((key,index) => {
+    const label = index === 0 ? 'Foto de antes' : 'Foto de depois';
+    const picker = input(key,{type:'file',accept:photoTypes});
+    const preview = e('canvas',{width:240,height:250,role:'img','aria-label':label+' selecionada',hidden:true});
+    const feedback = e('span',{role:'status'});
+    const context = preview.getContext('2d');
+    function clear() {
+      preview.hidden = true;
+      feedback.textContent = '';
+    }
+    picker.addEventListener('change',async () => {
+      clear();
+      const file = picker.files[0];
+      if (!file) return;
+      try {
+        const bitmap = await createImageBitmap(file);
+        if (picker.files[0] === file) {
+          const scale = Math.min(preview.width/bitmap.width,preview.height/bitmap.height);
+          const width = bitmap.width*scale;
+          const height = bitmap.height*scale;
+          context.clearRect(0,0,preview.width,preview.height);
+          context.drawImage(bitmap,(preview.width-width)/2,(preview.height-height)/2,width,height);
+          preview.hidden = false;
+        }
+        bitmap.close();
+      } catch {
+        if (picker.files[0] === file) feedback.textContent = 'Não foi possível mostrar esta foto.';
+      }
+    });
+    return {picker,clear,element:e('div',{},field(label,picker),preview,feedback)};
+  });
+  const publishedPairs = data.editorial.filter(record => record.kind === 'story' && record.published);
+  const reviewPairs = publishedPairs.length ? e('details',{},
+    e('summary',{},'Conferir e corrigir fotos publicadas'),
+    ...publishedPairs.map(record => e('article',{class:'film-pair-review'},
+      e('h3',{},record.title),
+      e('div',{class:'film-pair'},[['Antes',record.before],['Depois',record.after]].map(([label,id]) =>
+        e('figure',{},e('img',{src:'/api/media/'+id,alt:label+' · '+record.title,loading:'lazy'}),e('figcaption',{},label)))),
+      action('Editar esta transformação',() => {
+        content.open = true;
+        editor.replaceChildren(edit(record));
+        editor.querySelector('input')?.focus();
+      })))) : null;
   const filmPhotos = panel('Fotos do filme',
     e('p',{},'A foto de depois aparece no filme da página inicial. As duas fotos aparecem em Transformações.'),
     form([
       field('Título da transformação',input('title',{maxlength:150})),
-      field('Foto de antes',input('before',{type:'file',accept:photoTypes})),
-      field('Foto de depois',input('after',{type:'file',accept:photoTypes})),
+      e('div',{class:'film-pair'},photoInputs.map(item => item.element)),
       e('label',{class:'check'},input('authorized',{type:'checkbox'}),'Tenho autorização para publicar as duas fotos.')
-    ],'Publicar transformação',async ({title,before,after,authorized},message) => {
+    ],'Publicar transformação',async ({title,authorized},message) => {
       const name = title.trim();
       if (!name || authorized !== 'on') throw new Error('Informe o título e confirme a autorização para publicar.');
-      const photos = [['Antes',before],['Depois',after]];
+      const photos = photoInputs.map(({picker},index) => [index === 0 ? 'Antes' : 'Depois',picker.files[0]]);
       for (const [label,file] of photos) {
-        if (!file.size || !photoTypes.split(',').includes(file.type) || file.size > 24 * 1024 * 1024) {
+        if (!file?.size || !photoTypes.split(',').includes(file.type) || file.size > 24 * 1024 * 1024) {
           throw new Error('Foto de '+label.toLowerCase()+': selecione um JPEG, PNG ou WebP de até 24 MB.');
         }
       }
       const ids = [];
       for (const [label,file] of photos) {
         message.textContent = 'Enviando foto de '+label.toLowerCase()+'…';
-        const key = JSON.stringify([label,file.name,file.size,file.lastModified,file.type]);
-        if (!uploadedPhotos.has(key)) {
+        if (!uploadedPhotos.has(file)) {
           const query = new URLSearchParams({title:label+' · '+name});
           const {id} = await request('media?'+query,{method:'POST',upload:file});
-          uploadedPhotos.set(key,id);
+          uploadedPhotos.set(file,id);
         }
-        ids.push(uploadedPhotos.get(key));
+        ids.push(uploadedPhotos.get(file));
       }
       await post('editorial',{kind:'story',title:name,before:ids[0],after:ids[1],authorized:true,published:true});
-      uploadedPhotos.clear();
       message.textContent = 'Transformação publicada. A foto de depois já está no filme.';
       filmPhotos.querySelector('form').reset();
+      photoInputs.forEach(item => item.clear());
       const showResult = e('p',{role:'status'},'Transformação publicada. ',link('Ver o filme na home','/#results-film-title'));
       await refresh().catch(() => {});
       host.querySelector('details')?.querySelector('.admin-section-body')?.prepend(showResult);
-    }));
+    }),reviewPairs);
   filmPhotos.open = true;
 
   const calendar = panel('Agenda e reservas',form([field('Data e hora de Brasília',input('starts',{type:'datetime-local'}))],'Abrir horário',async values => {
