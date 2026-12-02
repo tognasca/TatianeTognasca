@@ -49,7 +49,7 @@ async function profile() {
   const {hero,links,social} = await api('/api/editorial');
   if (hero?.media) body.append(e('img',{src:image(hero.media),alt:'Tatiane Tognasca',class:'portrait'}));
   body.append(paragraphs(hero?.description),link('Conhecer a Academy →','/academy'),
-    link('Instagram ↗',links.instagram || 'https://www.instagram.com/tati_mega_hair_/'));
+    link('Instagram ↗',links.instagram || 'https://www.instagram.com/tati_especialista_em_mega_hair/'));
   if (social.length) body.append(e('h2',{},'No Instagram'),
     ...social.map(post => e('article',{},e('h3',{},post.title),paragraphs(post.description),link('Ver publicação ↗',post.url))));
 }
