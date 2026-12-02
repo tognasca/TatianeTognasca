@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { stat, readFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-import { operations } from './operations.mjs';
+import { operations, mediaType } from './operations.mjs';
 import { parseArgs } from 'node:util';
 
 const root = new URL('./public/', import.meta.url);
@@ -23,6 +23,13 @@ db.exec(`
   );
 `);
 
+db.exec(`CREATE TABLE IF NOT EXISTS assessment_photos (
+  request_id TEXT PRIMARY KEY REFERENCES requests(id) ON DELETE CASCADE,
+  mime TEXT NOT NULL, bytes BLOB NOT NULL
+)`);
+
+const assessmentPhotoLimit = 5 * 1024 * 1024;
+const assessmentBodyLimit = Math.ceil(assessmentPhotoLimit / 3) * 4 + 8192;
 const courses = JSON.parse(await readFile(new URL('courses.json', root), 'utf8'));
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html']], ['/studio', ['index.html', 'text/html']],
@@ -43,13 +50,13 @@ function response(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-async function json(req) {
+async function json(req, limit = 8192) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw new Error();
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 8192) throw new Error();
+    if (size > limit) throw new Error();
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks));
@@ -136,10 +143,12 @@ const server = createServer(async (req, res) => {
       }
       return response(res, 200, {simulator});
     }
-    if (req.method === 'POST' && path === '/api/requests') {
+    if (req.method === 'POST' && ['/api/requests','/api/requests/assessment'].includes(path)) {
       if (limited(req,'requests',12)) return response(res,429,{error:'Aguarde um minuto e tente novamente.'});
+      const withPhoto = path === '/api/requests/assessment';
       let data;
-      try { data = await json(req); } catch { return response(res, 400, {error:'Dados inválidos.'}); }
+      try { data = await json(req,withPhoto ? assessmentBodyLimit : undefined); }
+      catch { return response(res, 400, {error:withPhoto ? 'Envie uma foto válida de até 5 MB.' : 'Dados inválidos.'}); }
       const name = typeof data?.name === 'string' ? data.name.trim() : '';
       const phone = typeof data?.phone === 'string' ? data.phone.replace(/\D/g, '') : '';
       const details = typeof data?.details === 'string' ? data.details.trim() : '';
@@ -149,12 +158,37 @@ const server = createServer(async (req, res) => {
           (!['avaliacao','agendamento'].includes(kind) && !courses.some(course => kind === course.id))) {
         return response(res, 422, {error:'Confira seu nome, telefone e autorização de contato.'});
       }
-      db.prepare('INSERT INTO requests(id,kind,name,phone,details) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING').run(data.id,kind,name,phone,details);
+      const insert = db.prepare('INSERT INTO requests(id,kind,name,phone,details) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING');
+      if (withPhoto) {
+        const photo = typeof data.photo === 'string' && /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(data.photo);
+        const bytes = photo ? Buffer.from(photo[2],'base64') : null;
+        if (kind !== 'avaliacao' || !bytes?.length || bytes.length > assessmentPhotoLimit || mediaType(bytes) !== photo[1]) {
+          return response(res, 422, {error:'Envie uma foto JPG, PNG ou WebP válida de até 5 MB.'});
+        }
+        db.exec('BEGIN');
+        try {
+          if (insert.run(data.id,kind,name,phone,details).changes) {
+            db.prepare('INSERT INTO assessment_photos VALUES (?,?,?)').run(data.id,photo[1],bytes);
+          }
+          db.exec('COMMIT');
+        } catch (error) {
+          db.exec('ROLLBACK');
+          throw error;
+        }
+      } else insert.run(data.id,kind,name,phone,details);
       return response(res, 202, {received:true});
     }
     if (path.startsWith('/api/admin/')) {
       if (req.method === 'GET' && path === '/api/admin/requests') {
-        return response(res, 200, db.prepare('SELECT * FROM requests ORDER BY created_at DESC, rowid DESC LIMIT 250').all());
+        return response(res, 200, db.prepare('SELECT requests.*, EXISTS(SELECT 1 FROM assessment_photos WHERE request_id = requests.id) AS has_photo FROM requests ORDER BY created_at DESC, rowid DESC LIMIT 250').all());
+      }
+      const photoId = path.match(/^\/api\/admin\/requests\/([a-f0-9-]{36})\/photo$/i)?.[1];
+      if (photoId && req.method === 'GET') {
+        const photo = db.prepare('SELECT mime,bytes FROM assessment_photos WHERE request_id=?').get(photoId);
+        if (!photo) return response(res,404,{error:'Foto não encontrada.'});
+        const extension = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[photo.mime];
+        res.writeHead(200,{'Content-Type':photo.mime,'Content-Disposition':'attachment; filename="avaliacao.'+extension+'"','Cache-Control':'no-store'});
+        return res.end(photo.bytes);
       }
       const id = path.match(/^\/api\/admin\/requests\/([a-f0-9-]{36})$/i)?.[1];
       if (id && req.method === 'PATCH') {

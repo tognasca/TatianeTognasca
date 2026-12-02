@@ -53,6 +53,28 @@ function render(rows) {
       whatsapp.href = 'https://wa.me/' + (row.phone.length <= 11 ? '55' : '') + row.phone;
       article.append(whatsapp,document.createElement('br'));
     }
+    if (row.has_photo) {
+      const photo = document.createElement('button');
+      photo.type = 'button';
+      photo.className = 'button';
+      photo.textContent = 'Baixar foto da avaliação';
+      photo.addEventListener('click',async () => {
+        photo.disabled = true;
+        try {
+          const response = await fetch('/api/admin/requests/'+row.id+'/photo',{headers:{Authorization:'Bearer '+token}});
+          if (!response.ok) throw new Error('Não foi possível abrir a foto.');
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const download = document.createElement('a');
+          download.href = url;
+          download.download = 'avaliacao.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[blob.type]);
+          download.click();
+          setTimeout(() => URL.revokeObjectURL(url),1000);
+        } catch (error) { status.textContent = error.message; }
+        finally { photo.disabled = false; }
+      });
+      article.append(photo,document.createElement('br'));
+    }
     article.append(label);
     list.append(article);
   }

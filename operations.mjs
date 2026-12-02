@@ -7,7 +7,7 @@ const uuid = /^[a-f0-9-]{36}$/i;
 const allowedMedia = new Set(['image/webp','image/jpeg','image/png','video/mp4','application/pdf']);
 const editable = new Set(['hero','story','lesson','offer','settings','passport','faq','social','certificate','cohort']);
 
-function mediaType(bytes) {
+export function mediaType(bytes) {
   if (bytes.subarray(0,3).equals(Buffer.from([255,216,255]))) return 'image/jpeg';
   if (bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return 'image/png';
   if (bytes.toString('ascii',0,4) === 'RIFF' && bytes.toString('ascii',8,12) === 'WEBP') return 'image/webp';

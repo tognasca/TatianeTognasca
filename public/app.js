@@ -13,11 +13,29 @@ function form(kind) {
     <h2>${assessment ? 'Solicite sua avaliação' : 'Receba informações sobre a turma'}</h2>
     <label>Seu nome<input name="name" autocomplete="name" required minlength="2" maxlength="120"></label>
     <label>Telefone com DDD<input name="phone" autocomplete="tel" type="tel" required maxlength="24"></label>
+    ${assessment ? `<fieldset class="studio-photo"><legend>Foto do cabelo <small>Opcional</small></legend>
+      <p id="studio-photo-help">Para uma avaliação mais precisa, tire uma foto de costas, com o cabelo solto, em boa luz e mostrando todo o comprimento.</p>
+      <label>Selecionar foto<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="studio-photo-help studio-photo-formats"></label>
+      <small id="studio-photo-formats">JPG, PNG ou WebP, até 5 MB.</small>
+    </fieldset>` : ''}
     <label>Observações (opcional)<textarea name="details" maxlength="350"></textarea></label>
     <label class="check"><input type="checkbox" name="consent" required><span>Autorizo o uso dos dados para responder a esta solicitação. <a href="/privacidade">Saiba mais</a>.</span></label>
     <button class="button">${assessment ? 'Solicitar avaliação' : 'Enviar interesse'}</button>
     <p class="status" role="status"></p>
   </form>`;
+}
+
+function readAssessmentPhoto(file) {
+  if (!file?.size) return undefined;
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    throw new Error('Selecione uma foto JPG, PNG ou WebP de até 5 MB.');
+  }
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Não foi possível ler a foto. Selecione o arquivo novamente.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 function connectForm(kind, preferences = () => '') {
@@ -32,9 +50,10 @@ function connectForm(kind, preferences = () => '') {
     button.disabled = true;
     status.textContent = 'Enviando…';
     try {
-      const response = await fetch('/api/requests', {
+      const photo = kind === 'avaliacao' ? await readAssessmentPhoto(data.get('photo')) : undefined;
+      const response = await fetch(photo ? '/api/requests/assessment' : '/api/requests', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({id,kind,name:data.get('name'),phone:data.get('phone'),details,consent:data.has('consent')})
+        body:JSON.stringify({id,kind,name:data.get('name'),phone:data.get('phone'),details,photo,consent:data.has('consent')})
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -51,9 +70,18 @@ function connectForm(kind, preferences = () => '') {
 
 function studio() {
   document.title = 'Hair Studio — Tatiane Tognasca';
-  main.innerHTML = `<section class="page"><p class="eyebrow">CONSULTORIA PERSONALIZADA</p><h1 class="page-title">Hair Studio</h1>
+  main.innerHTML = `<section class="studio-hero">
+    <img src="/hero-desktop.webp" alt="" width="1440" height="810" fetchpriority="high">
+    <div class="studio-hero-copy">
+      <p class="eyebrow">CONSULTORIA CAPILAR COM TATIANE TOGNASCA</p>
+      <h1>Hair Studio<span>.</span></h1>
+      <p>Comprimento, volume e acabamento pensados para o seu cabelo.</p>
+      <a class="button" href="#planejar">Começar minha avaliação <span aria-hidden="true">↓</span></a>
+    </div>
+    </section>
+    <section class="section studio-workspace" id="planejar">
+    <div class="two-col studio-workspace-grid"><form id="preferences" class="form studio-preferences"><h2>Seu cabelo, seus objetivos</h2>
     <p>Conte o que você deseja mudar. Suas preferências acompanham o pedido de avaliação.</p>
-    <div class="two-col"><form id="preferences" class="form"><h2>Imagine o resultado</h2>
     <label>Seu objetivo<select name="objective">${choices(objectives)}</select></label>
     <label>Textura atual<select name="texture">${choices(textures)}</select></label>
     <label>Comprimento atual<select name="current">${choices(['Curto','Na altura dos ombros','Abaixo dos ombros','Abaixo da cintura'])}</select></label>
