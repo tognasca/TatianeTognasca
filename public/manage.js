@@ -33,6 +33,10 @@ export async function mountOperations(host, token) {
 
   function edit(record) {
     const [name,fields] = types[record.kind];
+    const portrait = record.kind === 'hero';
+    const promotion = record.kind === 'promotion';
+    const upload = portrait || promotion
+      ? input('mediaUpload',{type:'file',accept:'image/jpeg,image/png,image/webp'+(promotion ? ',video/mp4' : ''),required:false}) : null;
     const schema = record.kind === 'settings' ? fields : ['title','description',...fields,'published'];
     const controls = schema.map(key => {
       if (key === 'authorized' || key === 'published') return e('label',{class:'check'},input(key,{type:'checkbox',required:false,checked:record[key]}),labels[key] || 'Publicado');
@@ -50,21 +54,33 @@ export async function mountOperations(host, token) {
         control = select(key,data.media.filter(r => mime.test(r.mime)).map(r => [r.id,r.title]),'Selecionar arquivo');
         control.required = false;
         control.value = record[key] || '';
+        if (portrait && key === 'media') {
+          control.options[0].textContent = 'Sem retrato personalizado';
+          const remove = action('Remover foto do retrato',() => {
+            control.value = '';
+            upload.value = '';
+            remove.disabled = true;
+          });
+          const updateRemove = () => { remove.disabled = !control.value && !upload.files.length; };
+          control.addEventListener('change',updateRemove);
+          upload.addEventListener('change',updateRemove);
+          updateRemove();
+          return e('div',{class:'actions'},field('Foto atual ou da Biblioteca',control),remove);
+        }
       } else control = input(key,{value:record[key] ?? '',required:key === 'title' || key === 'cents',
         type:key === 'cents' ? 'number' : 'text',min:key === 'cents' ? 100 : null});
       return field(record.kind === 'promotion' && key === 'media' ? 'Imagem ou vídeo já enviado' : record.kind === 'social' && key === 'media' ? 'Foto ou capa do post (enviada na Biblioteca de mídia)' : labels[key],control);
     });
-    const upload = record.kind === 'promotion'
-      ? input('promotionUpload',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4',required:false}) : null;
     const uploaded = new WeakMap();
     return form([e('h3',{},name),...controls,
-      upload ? field('Enviar nova imagem ou vídeo (opcional, até 24 MB)',upload) : null
+      upload ? field(portrait ? 'Enviar nova foto (opcional, até 24 MB)' : 'Enviar nova imagem ou vídeo (opcional, até 24 MB)',upload) : null,
+      portrait ? e('p',{},'Clique em Salvar para aplicar a troca ou remoção. Sem retrato personalizado, a home volta a mostrar o banner padrão.') : null
     ],'Salvar',async (values,message) => {
-      delete values.promotionUpload;
+      delete values.mediaUpload;
       const file = upload?.files[0];
       if (file?.size) {
         if (file.size > 24 * 1024 * 1024 || !upload.accept.split(',').includes(file.type)) {
-          throw new Error('Envie um JPG, PNG, WebP ou MP4 de até 24 MB.');
+          throw new Error(portrait ? 'Envie um JPG, PNG ou WebP de até 24 MB.' : 'Envie um JPG, PNG, WebP ou MP4 de até 24 MB.');
         }
         if (!uploaded.has(file)) {
           message.textContent = 'Enviando mídia…';

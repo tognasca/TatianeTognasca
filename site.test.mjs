@@ -194,6 +194,15 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
     assert.equal((await editorial()).promotions.length,0);
     assert.equal((await req('/api/media/'+promotionVideo.id)).status,404);
 
+    const portrait = {kind:'hero',title:'Tatiane',description:'Apresentação',published:true};
+    assert.equal((await admin('editorial',{...portrait,media:photo.id})).status,200);
+    assert.equal((await editorial()).hero.media,photo.id);
+    assert.equal((await req('/api/media/'+photo.id)).status,200);
+    assert.equal((await admin('editorial',{...portrait,media:''})).status,200);
+    assert.equal((await editorial()).hero.media,'');
+    assert.equal((await editorial()).hero.description,portrait.description);
+    assert.equal((await req('/api/media/'+photo.id)).status,404);
+
     const student = await (await admin('learners',{name:'Aluna de Teste'})).json();
     const other = await (await admin('learners',{name:'Outra Aluna'})).json();
     const studentAuth = {Authorization:'Bearer '+student.secret};
