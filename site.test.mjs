@@ -175,6 +175,25 @@ test('routes, persistence, scheduling, publishing, enrollment and payment lifecy
     assert.equal((await admin('editorial',{...social,id:socialId,published:false})).status,200);
     assert.equal((await req('/api/media/'+photo.id)).status,404);
 
+    const promotion = {kind:'promotion',title:'Oferta de teste',description:'Oferta para novas clientes.'};
+    const editorial = () => req('/api/editorial').then(r => r.json());
+    const {id:promotionId} = await (await admin('editorial',promotion)).json();
+    assert.equal((await editorial()).promotions.length,0);
+    assert.equal((await admin('editorial',{...promotion,id:promotionId,media:pdf.id,published:true})).status,422);
+    assert.equal((await admin('editorial',{...promotion,id:promotionId,published:true})).status,200);
+    assert.equal((await editorial()).promotions[0].description,promotion.description);
+    assert.equal((await admin('editorial',{...promotion,id:promotionId,media:photo.id,published:true})).status,200);
+    assert.equal((await editorial()).promotions[0].mediaType,'image/webp');
+    assert.equal((await req('/api/media/'+photo.id)).status,200);
+    const videoBytes = await readFile(new URL('./public/video-cabelos.mp4',import.meta.url));
+    const promotionVideo = await (await upload('video/mp4',videoBytes)).json();
+    assert.equal((await admin('editorial',{...promotion,id:promotionId,description:'',media:promotionVideo.id,published:true})).status,200);
+    assert.equal((await editorial()).promotions[0].mediaType,'video/mp4');
+    assert.equal((await req('/api/media/'+promotionVideo.id,'GET',null,{Range:'bytes=0-15'})).status,206);
+    assert.equal((await admin('editorial',{...promotion,id:promotionId,media:promotionVideo.id,published:false})).status,200);
+    assert.equal((await editorial()).promotions.length,0);
+    assert.equal((await req('/api/media/'+promotionVideo.id)).status,404);
+
     const student = await (await admin('learners',{name:'Aluna de Teste'})).json();
     const other = await (await admin('learners',{name:'Outra Aluna'})).json();
     const studentAuth = {Authorization:'Bearer '+student.secret};

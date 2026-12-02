@@ -4,6 +4,7 @@ const types = {
   hero:['Retrato e apresentação',['media']],story:['Transformação',['before','after','video','technique','length','texture','authorized']],
   cohort:['Turma',['course','starts']],lesson:['Aula',['course','module','media']],offer:['Oferta de matrícula',['course','cents']],
   passport:['Passaporte capilar',['learner']],certificate:['Certificado',['learner','media']],social:['Post do Instagram',['url','media']],faq:['Pergunta frequente',[]],
+  promotion:['Promoção',['media']],
   settings:['Links públicos',['simulator','instagram','whatsapp']]
 };
 const labels = {starts:'Início da turma (horário de Brasília)',video:'Vídeo autorizado',url:'Link da publicação no Instagram',length:'Comprimento',texture:'Textura',title:'Título',description:'Descrição',media:'Arquivo',before:'Foto anterior',after:'Foto posterior',technique:'Técnica',
@@ -45,27 +46,59 @@ export async function mountOperations(host, token) {
         control.value = record[key] || '';
       } else if (['media','before','after','video'].includes(key)) {
         const mime = key === 'video' ? /^video\/mp4$/ : record.kind === 'certificate' ? /^application\/pdf$/ :
-          record.kind === 'lesson' ? /^(video\/|application\/pdf)/ : /^image\//;
+          record.kind === 'lesson' ? /^(video\/|application\/pdf)/ : record.kind === 'promotion' ? /^(image\/|video\/mp4$)/ : /^image\//;
         control = select(key,data.media.filter(r => mime.test(r.mime)).map(r => [r.id,r.title]),'Selecionar arquivo');
         control.required = false;
         control.value = record[key] || '';
       } else control = input(key,{value:record[key] ?? '',required:key === 'title' || key === 'cents',
         type:key === 'cents' ? 'number' : 'text',min:key === 'cents' ? 100 : null});
-      return field(record.kind === 'social' && key === 'media' ? 'Foto ou capa do post (enviada na Biblioteca de mídia)' : labels[key],control);
+      return field(record.kind === 'promotion' && key === 'media' ? 'Imagem ou vídeo já enviado' : record.kind === 'social' && key === 'media' ? 'Foto ou capa do post (enviada na Biblioteca de mídia)' : labels[key],control);
     });
-    return form([e('h3',{},name),...controls],'Salvar',async values => {
+    const upload = record.kind === 'promotion'
+      ? input('promotionUpload',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4',required:false}) : null;
+    const uploaded = new WeakMap();
+    return form([e('h3',{},name),...controls,
+      upload ? field('Enviar nova imagem ou vídeo (opcional, até 24 MB)',upload) : null
+    ],'Salvar',async (values,message) => {
+      delete values.promotionUpload;
+      const file = upload?.files[0];
+      if (file?.size) {
+        if (file.size > 24 * 1024 * 1024 || !upload.accept.split(',').includes(file.type)) {
+          throw new Error('Envie um JPG, PNG, WebP ou MP4 de até 24 MB.');
+        }
+        if (!uploaded.has(file)) {
+          message.textContent = 'Enviando mídia…';
+          const {id} = await request('media?'+new URLSearchParams({title:values.title}),{method:'POST',upload:file});
+          uploaded.set(file,id);
+        }
+        values.media = uploaded.get(file);
+      }
+      if (record.kind === 'promotion' && !values.description.trim() && !values.media) {
+        throw new Error('Escreva o texto da promoção ou selecione uma imagem ou vídeo.');
+      }
       await post('editorial',{...values,id:record.id,kind:record.kind,published:values.published === 'on',
         authorized:values.authorized === 'on',cents:Number(values.cents),starts:values.starts ? values.starts+'-03:00' : undefined});
       await refresh();
     });
   }
   const editor = e('div',{class:'operations-editor'});
-  const type = select('kind',Object.entries(types).map(([key,value]) => [key,value[0]]),'Novo conteúdo');
+  const type = select('kind',Object.entries(types).filter(([key]) => key !== 'promotion').map(([key,value]) => [key,value[0]]),'Novo conteúdo');
   type.addEventListener('change',() => editor.replaceChildren(...(type.value ? [edit({kind:type.value})] : [])));
-  const content = panel('Conteúdo editorial',field('Tipo de conteúdo',type),editor,...data.editorial.map(record =>
+  const content = panel('Conteúdo editorial',field('Tipo de conteúdo',type),editor,...data.editorial.filter(record => record.kind !== 'promotion').map(record =>
     action((record.published ? 'Publicado · ' : '') + (record.title || types[record.kind][0]),() => {
       editor.replaceChildren(edit(record)); editor.scrollIntoView({block:'nearest'});
     })));
+  const promotionEditor = e('div',{class:'operations-editor'});
+  function openPromotion(record) {
+    promotionEditor.replaceChildren(edit(record));
+    promotionEditor.querySelector('input')?.focus();
+  }
+  const promotions = panel('Promoções',
+    e('p',{},'Marque Publicado para mostrar a promoção na home. Desmarque para retirá-la do site.'),
+    action('Nova promoção',() => openPromotion({kind:'promotion',published:true})),
+    promotionEditor,
+    ...data.editorial.filter(record => record.kind === 'promotion').reverse().map(record =>
+      action((record.published ? 'Publicada · ' : 'Rascunho · ')+record.title,() => openPromotion(record))));
   const library = panel('Biblioteca de mídia',form([
     field('Título',input('title',{maxlength:140})),
     field('Arquivo JPEG, PNG, WebP, MP4 ou PDF',input('file',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,application/pdf'}))
@@ -212,5 +245,5 @@ export async function mountOperations(host, token) {
     }),
     data.integrations.instagram ? action('Consultar Instagram',() => check('instagram')) : null,
     data.integrations.megaHairPro ? action('Consultar catálogo',() => check('megahairpro')) : null,integrationOutput);
-  host.replaceChildren(feedback,filmPhotos,calendar,learners,library,content,integrations);
+  host.replaceChildren(feedback,filmPhotos,promotions,calendar,learners,library,content,integrations);
 }

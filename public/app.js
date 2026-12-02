@@ -272,8 +272,21 @@ function resultsFilm(stories) {
 }
 
 if (path === '/') {
-  api('/api/editorial').then(({hero:entry,social,stories}) => {
+  api('/api/editorial').then(({hero:entry,social,stories,promotions}) => {
     resultsFilm(stories);
+    if (promotions.length) {
+      const grid = document.querySelector('#home-promotions');
+      grid.replaceChildren(...promotions.map(promotion => {
+        const src = '/api/media/'+promotion.media;
+        const media = !promotion.media ? null : promotion.mediaType === 'video/mp4'
+          ? e('video',{src,controls:true,playsinline:true,preload:'metadata','aria-label':promotion.title})
+          : e('img',{src,alt:promotion.title,loading:'lazy',decoding:'async'});
+        return e('article',{class:'home-promotion'},media,
+          e('div',{class:'home-promotion-copy'},e('h3',{},promotion.title),
+            promotion.description ? e('p',{},promotion.description) : null));
+      }));
+      grid.closest('section').hidden = false;
+    }
     const posts = social.filter(post => post.media).slice(-6).reverse();
     document.querySelector('#instagram-posts').replaceChildren(...posts.map(post =>
       e('a',{class:'instagram-post',href:post.url},

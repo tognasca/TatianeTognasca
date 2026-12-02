@@ -16,32 +16,40 @@ export async function experience(path) {
 }
 
 async function gallery() {
-  const pageBody = page('PORTFÓLIO','Transformações');
+  const pageBody = page('PORTFÓLIO TATI MEGA HAIR','Transformações','Veja, lado a lado, o antes e o depois de cada trabalho publicado pela Tatiane.');
+  pageBody.classList.add('portfolio-page');
   const {stories} = await api('/api/editorial');
-  if (!stories.length) return pageBody.append(e('p',{},'A galeria será atualizada conforme a publicação de trabalhos autorizados.'),
-    link('Solicitar avaliação →','/studio#solicitar'));
-  const filters = [['technique','Técnica'],['length','Comprimento'],['texture','Textura']].map(([key,label]) => {
-    const options = [...new Set(stories.map(r => r[key]).filter(Boolean))];
-    return {key,label,control:select(key,options.map(v => [v,v]),'Todos')};
+  if (!stories.length) return pageBody.append(e('div',{class:'portfolio-empty'},
+    e('p',{},'As próximas transformações serão publicadas aqui.'),
+    link('Solicitar avaliação ↗','/studio#solicitar')));
+
+  const filters = [['technique','Técnica'],['length','Comprimento'],['texture','Textura']].flatMap(([key,label]) => {
+    const options = [...new Set(stories.map(r => r[key]).filter(Boolean))].sort((a,b) => a.localeCompare(b,'pt-BR'));
+    return options.length ? [{key,label,control:select(key,options.map(v => [v,v]),'Todos')}] : [];
   });
-  const results = e('div',{class:'gallery'});
+  const count = e('p',{class:'portfolio-count',role:'status'});
+  const results = e('div',{class:'gallery portfolio-gallery'});
   function draw() {
-    results.replaceChildren(...stories.filter(r => filters.every(({key,control}) => !control.value || r[key] === control.value)).map(r => {
-      const range = e('input',{type:'range',min:0,max:100,value:50});
-      const before = e('img',{src:image(r.before),alt:'Antes da aplicação: '+r.title,loading:'lazy'});
-      const after = e('img',{src:image(r.after),alt:'Depois da aplicação: '+r.title,loading:'lazy'});
-      after.className = 'after';
-      function compare() { after.style.clipPath = 'inset(0 0 0 '+range.value+'%)'; }
-      range.addEventListener('input',compare);
-      compare();
-      return e('article',{},e('h2',{},r.title),e('div',{class:'compare'},before,after),
-        field('Comparar antes e depois',range),e('p',{},[r.technique,r.length,r.texture].filter(Boolean).join(' · ')),paragraphs(r.description),
-        r.video ? e('video',{class:'story-video',src:image(r.video),controls:true,preload:'none',playsinline:true}) : null);
+    const matches = stories.filter(r => filters.every(({key,control}) => !control.value || r[key] === control.value));
+    count.textContent = matches.length + (matches.length === 1 ? ' transformação' : ' transformações');
+    results.replaceChildren(...matches.map(story => {
+      const pair = [['Antes',story.before],['Depois',story.after]].map(([label,id]) =>
+        e('figure',{},e('img',{src:image(id),alt:label+' da aplicação: '+story.title,loading:'lazy',decoding:'async'}),e('figcaption',{},label)));
+      const attributes = [story.technique,story.length,story.texture].filter(Boolean);
+      return e('article',{class:'portfolio-card'},e('div',{class:'portfolio-pair'},pair),
+        e('div',{class:'portfolio-card-copy'},e('h2',{},story.title),
+          attributes.length ? e('ul',{class:'portfolio-attributes'},attributes.map(value => e('li',{},value))) : null,
+          paragraphs(story.description),
+          story.video ? e('video',{class:'story-video',src:image(story.video),controls:true,preload:'none',playsinline:true,'aria-label':story.title}) : null));
     }));
+    if (!matches.length) results.append(e('p',{class:'portfolio-empty'},'Nenhuma transformação combina com os filtros selecionados.'));
   }
   for (const filter of filters) filter.control.addEventListener('change',draw);
+  if (filters.length) pageBody.append(e('div',{class:'portfolio-filters','aria-label':'Filtros do portfólio',role:'group'},
+    filters.map(({label,control}) => field(label,control)),
+    action('Limpar filtros',() => { for (const {control} of filters) control.value = ''; draw(); })));
+  pageBody.append(count,results);
   draw();
-  pageBody.append(e('div',{class:'actions'},filters.map(({label,control}) => field(label,control))),results);
 }
 
 async function profile() {
@@ -68,15 +76,25 @@ async function concierge() {
 }
 
 async function agenda() {
-  const body = page('HORÁRIO DE BRASÍLIA','Agenda','Envie sua preferência de horário. A Tatiane entra em contato para confirmar.');
+  const main = document.querySelector('main');
+  const body = e('section',{class:'section agenda-workspace',id:'pedido'});
+  const hero = e('section',{class:'agenda-hero'},
+    e('div',{class:'agenda-hero-copy'},
+      e('p',{class:'eyebrow'},'ATENDIMENTO COM TATIANE TOGNASCA'),
+      e('h1',{},'Agende sua avaliação'),
+      e('p',{},'Converse sobre comprimento, volume e o método mais adequado para o seu cabelo.'),
+      e('a',{class:'button',href:'#pedido'},'Solicitar um horário ↓')),
+    e('img',{src:'/video-cabelos-poster.webp',alt:'',width:1280,height:720,fetchpriority:'high'}));
+  main.replaceChildren(hero,body);
   const access = e('section',{class:'booking-access'});
   const current = new URLSearchParams(location.hash.slice(1));
   let requestId = crypto.randomUUID();
   const appointment = form([
+    e('h2',{},'Pedido de agendamento'),
     field('Seu nome',input('name',{autocomplete:'name',minlength:2,maxlength:120})),
     field('WhatsApp com DDD',input('phone',{type:'tel',autocomplete:'tel',maxlength:24})),
-    field('Data e hora de preferência',input('preferred',{type:'datetime-local',required:false})),
-    field('Observações',e('textarea',{name:'notes',maxlength:350})),
+    field('Data e hora de preferência (opcional)',input('preferred',{type:'datetime-local',required:false})),
+    field('Observações (opcional)',e('textarea',{name:'notes',maxlength:350})),
     e('label',{class:'check'},input('consent',{type:'checkbox'}),'Autorizo o uso dos meus dados para contato sobre este pedido.')
   ],'Enviar pedido de agendamento',async (values,feedback) => {
     const preferred = values.preferred ? date(values.preferred+'-03:00') : '';
@@ -87,7 +105,14 @@ async function agenda() {
     appointment.reset();
     feedback.textContent = 'Pedido enviado. Aguarde o contato da Tatiane para confirmar o horário.';
   });
-  body.append(appointment,access);
+  body.append(e('div',{class:'agenda-request-grid'},
+    e('aside',{class:'agenda-process'},e('h2',{},'Como funciona'),
+      e('ol',{},
+        e('li',{},e('strong',{},'Envie seu pedido'),e('p',{},'Informe seu WhatsApp e, se já souber, o horário de sua preferência.')),
+        e('li',{},e('strong',{},'Aguarde o retorno'),e('p',{},'A Tatiane confere a disponibilidade e combina o horário com você pelo WhatsApp.'))),
+      e('p',{class:'agenda-timezone'},'Horários de Brasília.')),
+    appointment),access);
+  if (location.hash === '#pedido') body.scrollIntoView();
   async function manage(id, secret) {
     const fresh = await api('/api/bookings/'+id,{token:secret});
     const feedback = status();

@@ -5,7 +5,7 @@ const code = () => randomBytes(32).toString('base64url');
 const text = (value, limit = 200) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
 const uuid = /^[a-f0-9-]{36}$/i;
 const allowedMedia = new Set(['image/webp','image/jpeg','image/png','video/mp4','application/pdf']);
-const editable = new Set(['hero','story','lesson','offer','settings','passport','faq','social','certificate','cohort']);
+const editable = new Set(['hero','story','lesson','offer','settings','passport','faq','social','certificate','cohort','promotion']);
 
 export function mediaType(bytes) {
   if (bytes.subarray(0,3).equals(Buffer.from([255,216,255]))) return 'image/jpeg';
@@ -120,6 +120,12 @@ export function operations(db, courses, respond, json) {
       d.cents = body.cents;
       if (!Number.isSafeInteger(d.cents) || d.cents < 100 || d.cents > 9999999) return null;
     }
+    if (kind === 'promotion') {
+      d.media = media('media');
+      const asset = d.media && get("SELECT mime FROM media WHERE id=? AND (mime LIKE 'image/%' OR mime='video/mp4')",d.media);
+      if ((body.media && !asset) || (!d.description && !asset)) return null;
+      d.mediaType = asset ? asset.mime : '';
+    }
     if (kind === 'social') {
       d.url = https(body.url);
       if (!d.url || !/(^|\.)instagram\.com$/.test(new URL(d.url).hostname)) return null;
@@ -146,7 +152,7 @@ export function operations(db, courses, respond, json) {
     const row = get('SELECT mime FROM media WHERE id=?',id);
     if (!row) return null;
     const publicMedia = entries('hero').some(r => r.media === id) || entries('story').some(r => r.before === id || r.after === id || r.video === id) ||
-      entries('social').some(r => r.media === id);
+      entries('social').some(r => r.media === id) || entries('promotion').some(r => r.media === id);
     const privateMedia = learner && (entries('lesson').some(r => r.media === id && isEnrolled(learner.id,r.course)) ||
       entries('certificate').some(r => r.media === id && r.learner === learner.id));
     return publicMedia || privateMedia ? row : null;
@@ -166,7 +172,7 @@ export function operations(db, courses, respond, json) {
 
     if (method === 'GET' && path === '/api/editorial') {
       const config = settings();
-      return send(200,{hero:entries('hero').at(-1),stories:entries('story'),faq:entries('faq'),social:entries('social'),cohorts:entries('cohort').filter(r => Date.parse(r.starts) >= Date.now()),
+      return send(200,{hero:entries('hero').at(-1),stories:entries('story'),faq:entries('faq'),social:entries('social'),promotions:entries('promotion').slice(-6).reverse(),cohorts:entries('cohort').filter(r => Date.parse(r.starts) >= Date.now()),
         offers:secretConfigured() ? entries('offer') : [],links:{simulator:config.simulator || https(process.env.SIMULATOR_URL),instagram:config.instagram,whatsapp:config.whatsapp}});
     }
     if (method === 'GET' && path === '/api/slots') return send(200,visibleSlots());
