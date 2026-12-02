@@ -67,16 +67,40 @@ async function profile() {
 }
 
 async function concierge() {
-  const body = page('ATENDIMENTO','Concierge','Escolha uma dúvida para encontrar a próxima etapa.');
-  const {faq,links} = await api('/api/editorial');
-  const topics = [
-    {title:'Como solicitar uma avaliação?',description:'No Hair Studio, conte o que deseja mudar e envie seus dados. Se já souber quando pode vir, consulte a agenda.'},
-    {title:'Como escolher um curso?',description:'A Academy reúne programas, formatos e o canal de interesse para cada formação.'},
-    ...faq
+  const main = document.querySelector('main');
+  const heading = e('section',{class:'section support-intro concierge-intro'},
+    e('h1',{},'Concierge'),
+    e('p',{},'Agende uma avaliação, conte como quer transformar seu cabelo ou encontre a formação certa para você.'));
+
+  const destinations = [
+    ['Agendar avaliação','Envie sua preferência de horário. A Tatiane confirma a disponibilidade pelo WhatsApp.','Enviar pedido','/agenda'],
+    ['Avaliar meu cabelo','Conte seus objetivos e, se quiser, envie uma foto de costas com o cabelo solto.','Abrir Hair Studio','/studio'],
+    ['Conhecer os cursos','Compare programas, duração e formatos de formação com a Tatiane.','Ver formações','/academy#formacoes']
   ];
-  for (const topic of topics) body.append(e('details',{class:'faq'},e('summary',{},topic.title),paragraphs(topic.description)));
-  body.append(e('div',{class:'actions'},link('Hair Studio →','/studio'),link('Agenda →','/agenda'),link('Academy →','/academy'),
-    links.whatsapp ? link('Falar com a equipe ↗','https://wa.me/'+links.whatsapp) : null));
+  const cards = e('div',{class:'concierge-cards'},destinations.map(([title,description,label,href]) =>
+    e('article',{class:'concierge-card'},e('h2',{},title),e('p',{},description),
+      e('a',{class:'text-link',href},label,' ',e('span',{'aria-hidden':'true'},'↗')))));
+  const questions = e('div',{class:'concierge-faq'});
+  const defaults = [
+    {title:'O envio do pedido já confirma meu horário?',description:'A Tatiane confere a disponibilidade e confirma o horário com você pelo WhatsApp.'},
+    {title:'Qual foto ajuda na avaliação?',description:'Prefira uma foto de costas, com o cabelo solto, em boa luz e mostrando o comprimento. O envio é opcional.'},
+    {title:'Como saber qual curso combina comigo?',description:'Na Academy, compare o programa e o formato de cada curso. A página do curso tem um formulário para pedir informações à equipe.'}
+  ];
+  const contact = e('div',{class:'concierge-contact'},e('h2',{},'Fale com a equipe'),
+    link('Instagram oficial ↗','https://www.instagram.com/tati_especialista_em_mega_hair/'));
+  main.replaceChildren(heading,e('section',{class:'section concierge-services','aria-label':'Serviços'},cards),
+    e('section',{class:'section concierge-help'},e('div',{},e('h2',{},'Dúvidas frequentes'),questions),contact));
+  function addTopics(topics) {
+    questions.append(...topics.map(topic => e('details',{class:'faq'},e('summary',{},topic.title),paragraphs(topic.description))));
+  }
+  addTopics(defaults);
+  try {
+    const {faq,links} = await api('/api/editorial');
+    addTopics(faq);
+    if (links.whatsapp) contact.append(link('Conversar no WhatsApp ↗','https://wa.me/'+links.whatsapp));
+  } catch {
+    // The main service links and default questions remain available.
+  }
 }
 
 async function agenda() {

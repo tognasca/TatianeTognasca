@@ -259,3 +259,30 @@
 .admin-main .admin-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:.75rem; }
 .admin-main .admin-list article { padding:1rem; border:1px solid #e4cfc0; border-radius:.4rem; background:#fff8f0; overflow-wrap:anywhere; }
 .admin-main .admin-list article p { white-space:pre-line; }
+
+.support-intro { background:#eddccf; padding-block:clamp(42px,7.5vw,104px); }
+.support-intro h1 { max-width:100%; margin:0; font:normal clamp(49px,9vw,120px)/.92 var(--serif); letter-spacing:-.065em; overflow-wrap:anywhere; }
+.support-intro p { max-width:53ch; margin:1.3rem 0 0; font-size:clamp(1rem,1.6vw,1.2rem); }
+.privacy-layout { display:grid; grid-template-columns:minmax(0,230px) minmax(0,680px); justify-content:center; align-items:start; gap:clamp(1.5rem,7vw,7rem); }
+.privacy-nav { display:grid; gap:.7rem; border-left:2px solid #a3654a; padding-left:1rem; }
+.privacy-nav a { font-size:.9rem; }
+.privacy-content section { scroll-margin-top:1rem; }
+.privacy-content section + section { border-top:1px solid #d9bfb0; margin-top:2rem; padding-top:1.7rem; }
+.privacy-content h2,.concierge-help h2 { font-size:clamp(29px,4vw,49px); }
+.privacy-content p { margin:.65rem 0; }
+.privacy-content .privacy-contact { padding:clamp(1rem,3vw,2rem); background:#efded0; }
+.privacy-contact .button { margin-top:1rem; }
+.concierge-intro { background:#38221b; color:#fcf0e5; }
+.concierge-services { padding-block:clamp(32px,6vw,80px); }
+.concierge-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(.8rem,2vw,1.6rem); }
+.concierge-card { display:flex; flex-direction:column; align-items:flex-start; padding:clamp(1rem,2.5vw,2rem); background:#fff8ef; border:1px solid #d8bcab; border-top:3px solid #98583d; }
+.concierge-card h2 { font-size:clamp(28px,3.7vw,48px); }
+.concierge-card p { margin:0 0 1rem; }
+.concierge-card .text-link { margin-top:auto; }
+.concierge-help { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); align-items:start; gap:clamp(1.5rem,5vw,5rem); background:#edded2; padding-block:clamp(32px,6vw,80px); }
+.concierge-faq .faq { margin:0; padding-block:.8rem; }
+.concierge-contact { display:grid; justify-items:start; padding:clamp(1rem,3vw,2rem); background:#fff8ef; border:1px solid #d8bcab; }
+.concierge-contact .text-link { margin:.4rem 0; }
+@media(max-width:760px) {
+  .privacy-layout,.concierge-cards,.concierge-help { grid-template-columns:minmax(0,1fr); }
+}
