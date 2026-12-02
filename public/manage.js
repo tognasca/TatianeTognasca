@@ -74,6 +74,45 @@ export async function mountOperations(host, token) {
     await refresh();
   }),...data.media.map(r => e('p',{},r.title+' · '+r.mime)));
 
+  const photoTypes = 'image/jpeg,image/png,image/webp';
+  const uploadedPhotos = new Map();
+  const filmPhotos = panel('Fotos do filme',
+    e('p',{},'A foto de depois aparece no filme da página inicial. As duas fotos aparecem em Transformações.'),
+    form([
+      field('Título da transformação',input('title',{maxlength:150})),
+      field('Foto de antes',input('before',{type:'file',accept:photoTypes})),
+      field('Foto de depois',input('after',{type:'file',accept:photoTypes})),
+      e('label',{class:'check'},input('authorized',{type:'checkbox'}),'Tenho autorização para publicar as duas fotos.')
+    ],'Publicar transformação',async ({title,before,after,authorized},message) => {
+      const name = title.trim();
+      if (!name || authorized !== 'on') throw new Error('Informe o título e confirme a autorização para publicar.');
+      const photos = [['Antes',before],['Depois',after]];
+      for (const [label,file] of photos) {
+        if (!file.size || !photoTypes.split(',').includes(file.type) || file.size > 24 * 1024 * 1024) {
+          throw new Error('Foto de '+label.toLowerCase()+': selecione um JPEG, PNG ou WebP de até 24 MB.');
+        }
+      }
+      const ids = [];
+      for (const [label,file] of photos) {
+        message.textContent = 'Enviando foto de '+label.toLowerCase()+'…';
+        const key = JSON.stringify([label,file.name,file.size,file.lastModified,file.type]);
+        if (!uploadedPhotos.has(key)) {
+          const query = new URLSearchParams({title:label+' · '+name});
+          const {id} = await request('media?'+query,{method:'POST',upload:file});
+          uploadedPhotos.set(key,id);
+        }
+        ids.push(uploadedPhotos.get(key));
+      }
+      await post('editorial',{kind:'story',title:name,before:ids[0],after:ids[1],authorized:true,published:true});
+      uploadedPhotos.clear();
+      message.textContent = 'Transformação publicada. A foto de depois já está no filme.';
+      filmPhotos.querySelector('form').reset();
+      const showResult = e('p',{role:'status'},'Transformação publicada. ',link('Ver o filme na home','/#results-film-title'));
+      await refresh().catch(() => {});
+      host.querySelector('details')?.querySelector('.admin-section-body')?.prepend(showResult);
+    }));
+  filmPhotos.open = true;
+
   const calendar = panel('Agenda e reservas',form([field('Data e hora de Brasília',input('starts',{type:'datetime-local'}))],'Abrir horário',async values => {
     await post('slots',{starts:values.starts+'-03:00'});
     await refresh();
@@ -132,5 +171,5 @@ export async function mountOperations(host, token) {
     }),
     data.integrations.instagram ? action('Consultar Instagram',() => check('instagram')) : null,
     data.integrations.megaHairPro ? action('Consultar catálogo',() => check('megahairpro')) : null,integrationOutput);
-  host.replaceChildren(feedback,calendar,learners,library,content,integrations);
+  host.replaceChildren(feedback,filmPhotos,calendar,learners,library,content,integrations);
 }
