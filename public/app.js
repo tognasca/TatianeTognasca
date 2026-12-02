@@ -288,7 +288,9 @@ if (path === '/') {
       grid.closest('section').hidden = false;
     }
     const posts = social.filter(post => post.media).slice(-6).reverse();
-    document.querySelector('#instagram-posts').replaceChildren(...posts.map(post =>
+    const instagram = document.querySelector('#instagram-posts');
+    instagram.closest('section').hidden = posts.length === 0;
+    instagram.replaceChildren(...posts.map(post =>
       e('a',{class:'instagram-post',href:post.url},
         e('img',{src:'/api/media/'+post.media,alt:'',loading:'lazy',decoding:'async',width:360,height:450}),
         e('span',{},post.title,e('span',{'aria-hidden':'true'},'↗')))));

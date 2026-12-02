@@ -261,5 +261,9 @@ export async function mountOperations(host, token) {
     }),
     data.integrations.instagram ? action('Consultar Instagram',() => check('instagram')) : null,
     data.integrations.megaHairPro ? action('Consultar catálogo',() => check('megahairpro')) : null,integrationOutput);
-  host.replaceChildren(feedback,filmPhotos,promotions,calendar,learners,library,content,integrations);
+  host.replaceChildren(feedback,
+    e('section',{class:'admin-views admin-view-site'},e('h2',{},'Conteúdo do site'),filmPhotos,promotions,content,library),
+    e('section',{class:'admin-views admin-view-agenda'},e('h2',{},'Agenda'),calendar),
+    e('section',{class:'admin-views admin-view-academy'},e('h2',{},'Academy'),learners),
+    e('section',{class:'admin-views admin-view-integracoes'},e('h2',{},'Integrações'),integrations));
 }

@@ -1,6 +1,42 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Painel — Tatiane Tognasca</title><link rel="stylesheet" href="/style.css"><script type="module" src="/admin.js"></script></head>
-<body><header class="header"><a class="brand" href="/" aria-label="Tati Mega Hair, início"><img src="/Imagens/LogoTait2.png" width="217" height="142" alt="Tati Mega Hair, Especialista em Mega, by Tatiane Tognasca"></a></header><main class="page">
-<p class="eyebrow">ADMINISTRAÇÃO</p><h1 class="page-title">Solicitações</h1>
-<form class="form" id="login"><label>Código de acesso<input type="password" name="token" autocomplete="current-password" required></label><button class="button">Acessar solicitações</button></form>
-<button id="logout" class="button" hidden>Sair</button><p role="status" id="status"></p><div id="operations"></div><h2>Pedidos de contato</h2><div class="admin-list" id="list"></div>
-</main></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel — Tatiane Tognasca</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body class="admin-body">
+<header class="header admin-header">
+<a class="brand" href="/" aria-label="Tati Mega Hair, início"><span class="brand-name">Tati Mega Hair</span><span class="brand-byline">Especialista em Mega · by Tatiane Tognasca</span></a>
+<div class="admin-header-actions"><a href="/">Ver site ↗</a><button id="logout" class="button" hidden>Sair</button></div>
+</header>
+<main class="admin-main">
+<h1>Painel do site</h1>
+<form class="form admin-login" id="login">
+<label>Código de acesso<input type="password" name="token" autocomplete="current-password" required></label>
+<button class="button">Entrar no painel</button>
+</form>
+<p role="status" id="status" class="admin-status"></p>
+<div id="admin-workspace" data-admin-view="pedidos" hidden>
+<nav class="admin-navigation" aria-label="Áreas do painel">
+<button type="button" data-admin-target="pedidos" aria-pressed="true">Pedidos</button>
+<button type="button" data-admin-target="site" aria-pressed="false">Conteúdo do site</button>
+<button type="button" data-admin-target="agenda" aria-pressed="false">Agenda</button>
+<button type="button" data-admin-target="academy" aria-pressed="false">Academy</button>
+<button type="button" data-admin-target="integracoes" aria-pressed="false">Integrações</button>
+</nav>
+<div class="admin-workspace-content">
+<section class="admin-views admin-view-pedidos" aria-labelledby="admin-requests-title">
+<h2 id="admin-requests-title">Pedidos de contato</h2>
+<p id="requests-empty" hidden>Nenhuma solicitação recebida.</p>
+<div class="admin-list" id="list"></div>
+</section>
+<div id="operations"></div>
+</div>
+</div>
+</main>
+</body>
+</html>

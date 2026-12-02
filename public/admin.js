@@ -4,6 +4,14 @@ const logout = document.querySelector('#logout');
 const operations = document.querySelector('#operations');
 const list = document.querySelector('#list');
 const status = document.querySelector('#status');
+const workspace = document.querySelector('#admin-workspace');
+const navigation = [...workspace.querySelectorAll('[data-admin-target]')];
+function selectView(active) {
+  workspace.dataset.adminView = active.dataset.adminTarget;
+  for (const button of navigation) button.setAttribute('aria-pressed',String(button === active));
+  status.textContent = '';
+}
+for (const button of navigation) button.addEventListener('click',() => selectView(button));
 const labels = {nova:'Nova',em_contato:'Em contato',encerrada:'Encerrada'};
 const kinds = {agendamento:'Pedido de agendamento',avaliacao:'Avaliação',iniciante:'Iniciante',intermediario:'Intermediário','avancado-vip':'Avançado VIP','fita-adesiva-vip':'Fita Adesiva VIP'};
 let token = '';
@@ -18,7 +26,7 @@ async function request(path, options = {}) {
 
 function render(rows) {
   list.replaceChildren();
-  status.textContent = rows.length ? '' : 'Nenhuma solicitação.';
+  document.querySelector('#requests-empty').hidden = rows.length > 0;
   for (const row of rows) {
     const article = document.createElement('article');
     const heading = document.createElement('h3');
@@ -91,7 +99,9 @@ login.addEventListener('submit', async event => {
     login.reset();
     login.hidden = true;
     logout.hidden = false;
-    logout.focus();
+    workspace.hidden = false;
+    selectView(navigation[0]);
+    navigation[0].focus();
   } catch (error) {
     token = '';
     status.textContent = error.message;
@@ -105,6 +115,7 @@ logout.addEventListener('click', () => {
   operations.replaceChildren();
   status.textContent = '';
   logout.hidden = true;
+  workspace.hidden = true;
   login.hidden = false;
   login.elements.token.focus();
 });
