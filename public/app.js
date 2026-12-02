@@ -91,16 +91,42 @@ async function academy() {
   const course = courses.find(item => path === '/academy/' + item.id);
   if (!course) {
     document.title = 'Tati Mega Hair Academy';
-    main.innerHTML = `<section class="page"><p class="academy-signature"><span>Tati Mega Hair</span><small>by Tatiane <em>Tognasca</em></small></p><h1 class="page-title">Powerful Hair Method</h1><p>Escolha a formação de acordo com seu momento profissional.</p><a class="text-link" href="/aluna">Acessar área da aluna →</a>
-    <div class="course-grid">${courses.map(item => `<article class="course"><p class="eyebrow">${item.duration}</p><h2>${item.title}</h2><p>${item.description}</p><p><strong>${money.format(item.price)}</strong></p><a class="text-link" href="/academy/${item.id}">Ver programa e manifestar interesse →</a></article>`).join('')}</div></section>`;
+    main.innerHTML = `<section class="academy-stage">
+      <div class="academy-stage-copy">
+        <p class="academy-signature"><span>Tati Mega Hair</span><small>by Tatiane <em>Tognasca</em></small></p>
+        <h1>Powerful Hair<br><em>Method.</em></h1>
+        <p>Formação em Mega Hair com Tatiane Tognasca. Da primeira aplicação ao aperfeiçoamento da sua técnica.</p>
+        <div class="academy-actions"><a class="button" href="#formacoes">Ver formações ↓</a><a href="/aluna">Área da aluna ↗</a></div>
+      </div>
+      <img src="/video-cabelos-poster.webp" alt="" width="1280" height="720" fetchpriority="high">
+    </section>
+    <section class="section academy-catalog" id="formacoes">
+      <div class="academy-catalog-heading"><h2>Escolha sua formação</h2><p>Compare o formato, o investimento e o programa de cada curso.</p></div>
+      <div class="academy-grid">${courses.map(item => `<article class="academy-course">
+        <p class="eyebrow">${item.duration}</p><h3>${item.title}</h3><p>${item.description}</p>
+        <div class="academy-course-footer"><strong>${money.format(item.price)}</strong><a href="/academy/${item.id}" aria-label="Ver programa de ${item.title}">Ver programa ↗</a></div>
+      </article>`).join('')}</div>
+    </section>`;
+    if (location.hash === '#formacoes') document.querySelector('#formacoes').scrollIntoView();
     return;
   }
   document.title = course.title + ' — Tati Mega Hair Academy';
-  main.innerHTML = `<section class="page"><p class="eyebrow"><a href="/academy">← TATI MEGA HAIR ACADEMY</a></p><h1 class="page-title">${course.title}</h1>
-  <p>${course.description}</p><p><strong>${course.duration} · ${money.format(course.price)}</strong></p>
-  <div class="two-col"><div><h2>Programa</h2><ol class="program">${course.program.map(item => '<li>' + item + '</li>').join('')}</ol><p>${course.included}</p><p class="subtle">Confirme datas, condições de pagamento e disponibilidade com a equipe.</p></div>${form(course.id)}</div></section>`;
+  main.innerHTML = `<section class="academy-stage academy-stage-detail"><div class="academy-stage-copy">
+  <p><a href="/academy#formacoes">← Todas as formações</a></p>
+  <h1>${course.title}</h1><p>${course.description}</p><p><strong>${course.duration} · ${money.format(course.price)}</strong></p>
+  <div class="academy-actions"><a class="button" href="#solicitar">Tenho interesse ↗</a><a href="/aluna">Área da aluna ↗</a></div>
+  </div><img src="/video-cabelos-poster.webp" alt="" width="1280" height="720"></section>
+  <section class="page academy-detail"><div class="two-col"><div><h2>Programa</h2><ol class="program">${course.program.map(item => '<li>' + item + '</li>').join('')}</ol><p>${course.included}</p><p class="subtle">Confirme datas, condições de pagamento e disponibilidade com a equipe.</p></div>${form(course.id)}</div></section>`;
   connectForm(course.id);
-  api('/api/editorial').then(({cohorts}) => {
+  if (location.hash === '#solicitar') document.querySelector('#solicitar')?.scrollIntoView();
+  api('/api/editorial').then(({cohorts,links}) => {
+    if (links?.whatsapp) {
+      const contact = document.createElement('a');
+      contact.className = 'text-link';
+      contact.textContent = 'Tirar dúvidas pelo WhatsApp ↗';
+      contact.href = 'https://wa.me/' + links.whatsapp + '?text=' + encodeURIComponent('Olá! Gostaria de informações sobre o curso ' + course.title + '.');
+      document.querySelector('#solicitar')?.append(contact);
+    }
     const relevant = cohorts.filter(r => r.course === course.id);
     if (!relevant.length) return;
     const group = document.createElement('section');

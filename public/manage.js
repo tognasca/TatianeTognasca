@@ -118,9 +118,14 @@ export async function mountOperations(host, token) {
       if (!integrationOutput.childNodes.length) integrationOutput.textContent = 'Nenhum item retornado.';
     } catch (error) { integrationOutput.textContent = error.message; }
   }
-  const integrations = panel('Integrações', e('p',{},'Mercado Pago · '+(data.integrations.mercadoPago ? 'Credenciais configuradas' : 'Aguardando credenciais')),
-    e('p',{},'Instagram · '+(data.integrations.instagram ? 'Token configurado' : 'Aguardando token')),
-    e('p',{},'MegaHairPro · '+(data.integrations.megaHairPro ? 'Endpoint configurado' : 'Aguardando endpoint')),
+  const connections = data.integrations;
+  const integrations = panel('Integrações',
+    e('p',{},'Mercado Pago · '+(connections.mercadoPago ? (connections.sandbox ? 'Sandbox configurado' : 'Produção configurada') : 'Aguardando SITE_ORIGIN, MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET')),
+    connections.webhook ? field('URL do webhook de pagamentos',input('webhook',{value:connections.webhook,readonly:true})) : null,
+    e('p',{},'Instagram · '+(connections.instagram ? 'Token configurado' : 'Aguardando INSTAGRAM_ACCESS_TOKEN')),
+    e('p',{},'MegaHairPro · '+(connections.megaHairPro ? 'Endpoint configurado' : 'Aguardando MEGAHAIRPRO_CATALOG_URL')),
+    e('p',{},'Simulador · ',connections.simulator ? link('Abrir e conferir',connections.simulator) : 'Aguardando URL'),
+    e('p',{},'WhatsApp · ',connections.whatsapp ? link('Abrir canal de atendimento','https://wa.me/'+connections.whatsapp) : 'Aguardando número'),
     action('Editar links do simulador, Instagram e WhatsApp',() => {
       content.open=true; editor.replaceChildren(edit(data.editorial.find(r => r.kind === 'settings') || {kind:'settings'}));
       editor.scrollIntoView({block:'nearest'});

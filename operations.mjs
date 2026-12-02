@@ -321,7 +321,15 @@ export function operations(db, courses, respond, json) {
         enrollments:all('SELECT * FROM enrollments'), slots:all('SELECT * FROM slots ORDER BY starts DESC LIMIT 200'),
         bookings:all('SELECT b.id,b.name,b.phone,b.status,s.starts FROM bookings b JOIN slots s ON s.id=b.slot ORDER BY s.starts DESC LIMIT 200'),
         orders:all('SELECT id,learner,course,cents,status,payment_id FROM orders ORDER BY rowid DESC LIMIT 200'),
-        integrations:{mercadoPago:secretConfigured(),instagram:!!process.env.INSTAGRAM_ACCESS_TOKEN,megaHairPro:!!https(process.env.MEGAHAIRPRO_CATALOG_URL)}
+        integrations:{
+          mercadoPago:secretConfigured(),
+          sandbox:process.env.MP_SANDBOX === '1',
+          webhook:secretConfigured() ? new URL('/api/payments/webhook',process.env.SITE_ORIGIN).href : null,
+          instagram:!!process.env.INSTAGRAM_ACCESS_TOKEN,
+          megaHairPro:!!https(process.env.MEGAHAIRPRO_CATALOG_URL),
+          simulator:settings().simulator || https(process.env.SIMULATOR_URL),
+          whatsapp:settings().whatsapp || ''
+        }
       });
     }
     if (method === 'POST' && path === '/api/admin/media') {

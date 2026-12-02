@@ -9,7 +9,7 @@ services:
       start_period: 10s
       retries: 3
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:9089:3000"
     environment:
       ADMIN_TOKEN: "${ADMIN_TOKEN:?Defina ADMIN_TOKEN no .env}"
       SIMULATOR_URL: "${SIMULATOR_URL:-}"
