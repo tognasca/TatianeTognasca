@@ -55,11 +55,15 @@ async function gallery() {
 async function profile() {
   const body = page('MEGA HAIR & FORMAÇÃO PROFISSIONAL','Tatiane Tognasca','Atendimento personalizado e formação profissional pelo Powerful Hair Method.');
   const {hero,links,social} = await api('/api/editorial');
-  if (hero?.media) body.append(e('img',{src:image(hero.media),alt:'Tatiane Tognasca',class:'portrait'}));
-  body.append(paragraphs(hero?.description),link('Conhecer a Academy →','/academy'),
-    link('Instagram ↗',links.instagram || 'https://www.instagram.com/tati_especialista_em_mega_hair/'));
-  if (social.length) body.append(e('h2',{},'No Instagram'),
-    ...social.map(post => e('article',{},e('h3',{},post.title),paragraphs(post.description),link('Ver publicação ↗',post.url))));
+  body.classList.add('profile-page');
+  const biography = e('div',{class:'profile-bio'},paragraphs(hero?.description),
+    e('div',{class:'profile-links'},link('Conhecer a Academy →','/academy'),
+      link('Instagram ↗',links.instagram || 'https://www.instagram.com/tati_especialista_em_mega_hair/')));
+  body.append(e('div',{class:hero?.media ? 'profile-layout profile-with-photo' : 'profile-layout'},
+    hero?.media ? e('img',{src:image(hero.media),alt:'Retrato de Tatiane Tognasca',class:'portrait',decoding:'async'}) : null,
+    biography));
+  if (social.length) body.append(e('section',{class:'profile-social'},e('h2',{},'No Instagram'),
+    social.map(post => e('article',{},e('h3',{},post.title),paragraphs(post.description),link('Ver publicação ↗',post.url)))));
 }
 
 async function concierge() {

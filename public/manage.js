@@ -74,7 +74,7 @@ export async function mountOperations(host, token) {
     const uploaded = new WeakMap();
     return form([e('h3',{},name),...controls,
       upload ? field(portrait ? 'Enviar nova foto (opcional, até 24 MB)' : 'Enviar nova imagem ou vídeo (opcional, até 24 MB)',upload) : null,
-      portrait ? e('p',{},'Clique em Salvar para aplicar a troca ou remoção. Sem retrato personalizado, a home volta a mostrar o banner padrão.') : null
+      portrait ? e('p',{},'Clique em Salvar para aplicar a troca ou remoção. O retrato aparece na página Sobre.') : null
     ],'Salvar',async (values,message) => {
       delete values.mediaUpload;
       const file = upload?.files[0];

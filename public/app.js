@@ -272,7 +272,7 @@ function resultsFilm(stories) {
 }
 
 if (path === '/') {
-  api('/api/editorial').then(({hero:entry,social,stories,promotions}) => {
+  api('/api/editorial').then(({social,stories,promotions}) => {
     resultsFilm(stories);
     if (promotions.length) {
       const grid = document.querySelector('#home-promotions');
@@ -294,17 +294,6 @@ if (path === '/') {
       e('a',{class:'instagram-post',href:post.url},
         e('img',{src:'/api/media/'+post.media,alt:'',loading:'lazy',decoding:'async',width:360,height:450}),
         e('span',{},post.title,e('span',{'aria-hidden':'true'},'↗')))));
-    if (!entry?.media) return;
-    const portrait = new Image();
-    portrait.className = 'hero-portrait';
-    portrait.alt = 'Retrato de Tatiane Tognasca';
-    portrait.onload = () => {
-      const hero = document.querySelector('.hero');
-      hero.classList.add('has-portrait');
-      hero.prepend(portrait);
-      hero.dispatchEvent(new Event('portraitloaded'));
-    };
-    portrait.src = '/api/media/' + entry.media;
   }).catch(() => {});
 }
 
@@ -322,7 +311,7 @@ if (path === '/') {
     control.hidden = true;
   }
   async function playHero() {
-    if (!canLoad() || hero.classList.contains('has-portrait')) return;
+    if (!canLoad()) return;
     const request = ++generation;
     if (!video.getAttribute('src')) video.src = video.dataset.src;
     try {
@@ -344,6 +333,5 @@ if (path === '/') {
   });
   motion.addEventListener('change', () => canLoad() ? void playHero() : showFallback());
   video.addEventListener('error', showFallback);
-  hero.addEventListener('portraitloaded', showFallback);
   void playHero();
 }
